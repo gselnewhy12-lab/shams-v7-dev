@@ -140,6 +140,7 @@ nav button{font-size:12px}
 .chk{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:14px}
 .chk input{width:22px;height:22px;flex:0 0 22px}
 .bline{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}.reslist div{padding:10px;border-bottom:1px solid var(--line);cursor:pointer}.reslist small{display:block;color:var(--mut)}
+#lock{position:fixed;inset:0;background:var(--navy);z-index:15;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 #folTabs button{padding:10px 4px;font-weight:700}
 </style>
 </head>
@@ -302,6 +303,11 @@ nav button{font-size:12px}
     <button class="btn ghost" id="phZip" style="width:100%">📦 نزّل نسخة من كل الصور</button>
   </div>
   <div class="card">
+    <h3 style="margin:0 0 6px;color:var(--navy)">تفعيل الموبايل</h3>
+    <p class="muted" style="margin:0">رقم الموبايل ده:</p><div id="accNo" class="code" style="font-size:20px;font-weight:700"></div><p class="muted" id="accSt"></p>
+    <button class="btn ghost" id="accCopy" style="width:100%">📋 انسخ الرقم</button>
+  </div>
+  <div class="card">
     <h3 style="margin:0 0 6px;color:var(--navy)">التطبيق</h3>
     <button class="btn" id="installBtn" style="width:100%" disabled>⬇️ ثبّت التطبيق على الموبايل</button>
     <p class="muted" id="installHint">على آيفون: افتح من Safari ← زرار المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية».</p>
@@ -331,6 +337,7 @@ nav button{font-size:12px}
 </main>
 <div id="printArea"></div>
 
+<div id="lock" class="hide"><div class="card" style="max-width:420px;width:100%;text-align:center"><div style="font-size:44px">🔒</div><h2 style="margin:4px 0;color:var(--navy)">البرنامج محتاج تفعيل</h2><p id="lkMsg" style="line-height:1.7">جاري التأكد…</p><div id="lkNo" class="code" style="font-size:26px;font-weight:700;text-align:center;background:#F3F5F9;border-radius:12px;padding:12px"></div><button class="btn org" id="lkCopy" style="width:100%;margin-top:12px">📋 انسخ الرقم</button><button class="btn" id="lkAgain" style="width:100%;margin-top:8px">🔄 اتأكد تاني</button><button class="btn ghost hide" id="lkExp" style="width:100%;margin-top:8px"></button></div></div>
 <nav>
   <button data-p="pScan" class="on"><b>📷</b>اسكان</button>
   <button data-p="pOps"><b>📋</b>العمليات <span class="badge" id="newCount">0</span></button>
@@ -10441,7 +10448,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 /******/ ])["default"];
 });</script>
 <script>
-const APP_VER = "20261230dev3";
+const APP_VER = "20261230dev4";
 const DB_NAME = "shams-dev-stockcard", CACHE_PFX = "shamsdev-", LS_PFX = "shamsdev-", FLAVOR = "dev";
 </script>
 <script>
@@ -12105,9 +12112,47 @@ async function renderLow() {
 }
 $('#stName').onchange = async () => { await setMeta('storeName', $('#stName').value.trim()); toast('اتحفظ اسم المخزن'); };
 
+// ---------------- activation: only phones listed in access.json may use the app ----------------
+// access.json holds {mode:'open'|'lock', allow:[sha256 of the phone number]} — no names, no numbers in clear.
+// The last answer is kept on the phone so the app works offline; after 14 days without a check it asks for the internet once.
+const ACC_DAYS = 14, ACC_AB = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; let accLast = 0, accId = '';
+async function accDevice() {
+  if (accId) return accId; let id = ''; try { id = localStorage.getItem('shams-device') || ''; } catch (e) {}
+  if (!id) id = (await getMeta('deviceNo')) || '';
+  if (!/^[2-9A-HJ-NP-Z]{5}-[2-9A-HJ-NP-Z]{5}$/.test(id)) { const u = crypto.getRandomValues(new Uint8Array(10)); id = [...u].map(x => ACC_AB[x % 32]).join('').replace(/^(.{5})/, '$1-'); }
+  try { localStorage.setItem('shams-device', id); } catch (e) {} await setMeta('deviceNo', id); return accId = id;
+}
+const accHash = async id => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('shams:' + id)))].map(x => x.toString(16).padStart(2, '0')).join('');
+async function accFetch() {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
+  try { const r = await fetch('./access.json?t=' + Date.now(), {cache: 'no-store', signal: ctl.signal}); if (!r.ok) return null; const j = await r.json(); return j && (j.mode === 'open' || j.mode === 'lock') && Array.isArray(j.allow) ? j : null; }
+  catch (e) { return null; } finally { clearTimeout(t); }
+}
+async function accCheck(force) {
+  if (!db || (!force && Date.now() - accLast < 60000)) return; accLast = Date.now();
+  const id = await accDevice(), j = await accFetch(); let st = await getMeta('access');
+  if (j) { st = {ok: j.mode === 'open' || j.allow.includes(await accHash(id)), mode: j.mode, at: Date.now()}; await setMeta('access', st); }
+  accShow(id, st, !!j);
+}
+function accShow(id, st, live) {
+  const old = st && st.ok && Date.now() - st.at > ACC_DAYS * 864e5; const L = $('#lock');
+  $('#accNo').textContent = id; $('#accSt').textContent = !st ? '' : st.ok ? (st.mode === 'open' ? 'القفل لسه مش شغال.' : '✓ الموبايل ده متفعّل.') : 'الموبايل ده مش متفعّل.';
+  if (st && st.ok && !old) { L.classList.add('hide'); document.body.style.overflow = ''; return; }
+  if (typeof stopCam === 'function') stopCam();
+  $('#lkNo').textContent = id; $('#lkMsg').textContent = old ? `بقاله ${ACC_DAYS} يوم من غير نت. افتح النت ودوس «اتأكد تاني».` : st ? 'الموبايل ده مش متفعّل على البرنامج. ابعت الرقم ده لأمين المخزن علشان يفعّله.' : live ? '' : 'أول مرة محتاجة نت علشان نتأكد من التفعيل. افتح النت ودوس «اتأكد تاني».';
+  L.classList.remove('hide'); document.body.style.overflow = 'hidden';
+  allOps().then(o => { const n = o.filter(x => x.status === 'new').length; $('#lkExp').classList.toggle('hide', !n); $('#lkExp').textContent = `📤 صدّر العمليات اللي على الموبايل (${n})`; });
+}
+const accText = id => `رقم الموبايل على برنامج المخزن: ${id}\nاسم صاحب الموبايل: `;
+async function accCopy() { const t = accText(await accDevice()); try { await navigator.clipboard.writeText(t); toast('✓ الرقم اتنسخ'); } catch (e) { toast('اكتب الرقم بإيدك: ' + accId, 5000); } }
+$('#lkCopy').onclick = accCopy; $('#accCopy').onclick = accCopy; $('#lkExp').onclick = () => doExport('new');
+$('#lkAgain').onclick = async () => { $('#lkAgain').disabled = true; $('#lkMsg').textContent = 'جاري التأكد…'; await accCheck(true); $('#lkAgain').disabled = false; };
+addEventListener('online', () => accCheck()); document.addEventListener('visibilitychange', () => { if (!document.hidden) accCheck(); });
+
 // ---------------- boot ----------------
 (async () => {
   try { await openDB(); } catch (e) { $('#camErr').textContent = 'التخزين على الموبايل مش شغال في الوضع ده (ممكن تصفح خفي). العمليات مش هتتحفظ.'; $('#camErr').classList.remove('hide'); }
+  if (db) { const st = await getMeta('access'); if (st) accShow(await accDevice(), st, false); else { $('#lkNo').textContent = await accDevice(); $('#lock').classList.remove('hide'); } accCheck(true); }
   let c = null; try { c = db && await getMeta('catalog'); } catch (e) {}
   if (c && c.rows && c.rows.length) loadCat(c.rows, c.date, c.src); else loadCat([], '', '');
   try { POS = (db && await getMeta('pos')) || []; } catch (e) {}
