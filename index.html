@@ -139,6 +139,8 @@ nav button{font-size:12px}
 .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1b2433;color:#fff;padding:10px 16px;border-radius:12px;z-index:30;font-size:15px;max-width:90%}
 .chk{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:14px}
 .chk input{width:22px;height:22px;flex:0 0 22px}
+.bline{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}.reslist div{padding:10px;border-bottom:1px solid var(--line);cursor:pointer}.reslist small{display:block;color:var(--mut)}
+#folTabs button{padding:10px 4px;font-weight:700}
 </style>
 </head>
 <body>
@@ -179,6 +181,8 @@ nav button{font-size:12px}
     <div id="camErr" class="alert warn hide"></div>
   </div>
 
+  <button class="btn" id="batchBtn" style="width:100%;margin-bottom:12px;padding:15px">📄 إذن صرف كامل (كذا صنف مرة واحدة)</button>
+  <div class="card hide" id="afterSave"></div>
   <div class="card hide" id="formCard">
     <label>الكود اللي اتقرا (راجعه — ممكن تعدّله)</label>
     <div class="row"><input id="fCode" class="code" autocomplete="off" spellcheck="false" inputmode="text"><button class="btn ghost" id="lookupBtn" style="flex:0 0 auto">تحقق</button></div>
@@ -215,6 +219,7 @@ nav button{font-size:12px}
       <label for="fDn">رقم إذن التسليم / الاستلام *</label>
       <input id="fDn" autocomplete="off" inputmode="numeric" class="code">
       </div>
+      <button class="btn ghost" id="fPhoto" style="width:100%;margin-top:10px">📸 صورة الإذن</button>
       <div id="unkConfirm" class="chk hide"><input type="checkbox" id="unkChk"><span>أنا متأكد إن الكود ده صح وعايز أحفظه رغم إنه مش في دليل الأكواد (هيظهر في الشيت "⚠ الكود مش موجود في الرصيد")</span></div>
       <div id="formErr" class="alert bad hide"></div>
       <div class="row" style="margin-top:12px">
@@ -226,10 +231,36 @@ nav button{font-size:12px}
   </div>
 </section>
 
+<!-- ============ FULL PERMIT ============ -->
+<section id="pBatch" class="hide">
+  <div class="card">
+    <div class="ivh"><h3>📄 إذن صرف كامل</h3><button class="btn ghost" id="bBack" style="padding:8px 14px">رجوع</button></div>
+    <div class="row">
+      <div><label for="bVou">رقم الإذن الورقي *</label><input id="bVou" autocomplete="off" inputmode="numeric" class="code"></div>
+      <div><label for="bDate">التاريخ</label><input id="bDate" type="date"></div>
+    </div>
+    <label for="bEng">المهندس / المشرف *</label>
+    <input id="bEng" list="rcptList" autocomplete="off">
+    <div id="bPhotos"></div>
+  </div>
+  <div class="card">
+    <div class="row"><button class="btn org" id="bScan">📷 اسكان صنف</button><button class="btn ghost" id="bFind">🔎 بحث يدوي</button></div>
+    <div id="bFindBox" class="hide"><label for="bQ">جزء من اسم الصنف أو الكود</label><input id="bQ" autocomplete="off"><div id="bRes" class="reslist"></div></div>
+    <div id="bLines"></div>
+    <button class="btn big" id="bSave" style="margin-top:10px">💾 حفظ الإذن كله</button>
+    <p class="muted">اللي بتكتبه هنا بيتحفظ كمسودة لوحده، فلو البرنامج اتقفل هتلاقيه. الحفظ على الموبايل بس — لازم تصدّر وتلصق في «الأذون الورقية».</p>
+    <button class="btn ghost" id="bClear" style="width:100%">🗑 امسح المسودة</button>
+  </div>
+</section>
+
 <!-- ============ OPS ============ -->
 <section id="pOps" class="hide">
-  <div class="tabs"><button data-f="new" class="on">لسه ما اتصدّرتش</button><button data-f="exported">اتصدّرت</button><button data-f="all">الكل</button></div>
+  <div class="tabs" id="folTabs"><button data-v="ops" class="on">📋 العمليات</button><button data-v="pend">⏳ المعلقة</button><button data-v="low">📉 النواقص</button></div>
+  <div id="pendWrap" class="hide"></div><div id="lowWrap" class="hide"></div>
+  <div id="opsWrap">
+  <div class="tabs" id="opTabs"><button data-f="new" class="on">لسه ما اتصدّرتش</button><button data-f="exported">اتصدّرت</button><button data-f="all">الكل</button></div>
   <div id="opsList"></div>
+  </div>
 </section>
 
 <!-- ============ EXPORT / SETTINGS ============ -->
@@ -246,14 +277,21 @@ nav button{font-size:12px}
     <p class="muted" id="catInfo"></p>
     <button class="btn ghost" id="catBtn" style="width:100%">📥 اختار نسخة ملف المخزن (.xlsx) لتحديث الدليل</button>
     <input type="file" id="catInput" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hide">
-    <p class="muted">بيقرا ورقة «الرصيد والجرد» (الكود، الاسم، الوحدة، الرصيد الدفتري، صرف لم يُسجل، الموقع)، وأسماء العمال من «العمال»، وأوامر التوريد من «أوامر التوريد»، وكل الحركات من «المدخلات» وأنواعها من «الإعدادات» علشان كارت الصنف، والصرف الورقي المعلق وأسماء المهندسين من «الأذون الورقية». البيانات بتتحفظ على الموبايل ده بس ومش بتترفع على النت، والملف نفسه مش بيتعدّل. لازم يكون .xlsx محفوظ من Excel.</p>
+    <p class="muted">بيقرا ورقة «الرصيد والجرد» (الكود، الاسم، الوحدة، الرصيد الدفتري، صرف لم يُسجل، الموقع)، وأسماء العمال من «العمال»، وأوامر التوريد من «أوامر التوريد»، وكل الحركات من «المدخلات» وأنواعها من «الإعدادات» علشان كارت الصنف، والصرف الورقي المعلق وأسماء المهندسين من «الأذون الورقية»، وحدود الطلب من «حد الطلب». البيانات بتتحفظ على الموبايل ده بس ومش بتترفع على النت، والملف نفسه مش بيتعدّل. لازم يكون .xlsx محفوظ من Excel.</p>
     <div id="catMsg"></div>
   </div>
   <div class="card">
     <h3 style="margin:0 0 6px;color:var(--navy)">بيانات التقارير</h3>
     <label for="coName">اسم الشركة (بيظهر أعلى كارت الصنف المطبوع)</label>
     <input id="coName" autocomplete="organization">
+    <label for="stName">اسم المخزن في رسايل الواتساب</label>
+    <input id="stName" autocomplete="off">
     <p class="muted">بيتحفظ على الموبايل ده بس.</p>
+  </div>
+  <div class="card">
+    <h3 style="margin:0 0 6px;color:var(--navy)">صور الأذون</h3>
+    <p class="muted" id="phInfo"></p>
+    <button class="btn ghost" id="phZip" style="width:100%">📦 نزّل نسخة من كل الصور</button>
   </div>
   <div class="card">
     <h3 style="margin:0 0 6px;color:var(--navy)">التطبيق</h3>
@@ -261,7 +299,7 @@ nav button{font-size:12px}
     <p class="muted" id="installHint">على آيفون: افتح من Safari ← زرار المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية».</p>
     <button class="btn ghost" id="clearExpBtn" style="width:100%">🧹 امسح العمليات اللي اتصدّرت (بعد ما تتأكد إنها اتلصقت في الشيت)</button>
     <button class="btn red" id="freshBtn" style="width:100%;margin-top:8px">🧼 ابدأ على نظيف (امسح كل عمليات الصرف والإضافة القديمة)</button>
-    <p class="muted">بينزّل نسخة احتياطي بالعمليات الأول، وبعدين يمسحها من الموبايل ده. الدليل والأرصدة والجرد وملف المخزن مش بيتلمسوا.</p>
+    <p class="muted">بينزّل نسخة احتياطي بالعمليات الأول، وبعدين يمسحها من الموبايل ده. الدليل والأرصدة والجرد وصور الأذون وملف المخزن مش بيتلمسوا.</p>
     <button class="btn ghost" id="updBtn" style="width:100%">🔄 حدّث البرنامج (محتاج نت)</button>
     <p class="muted" id="updInfo">بيجيب آخر نسخة من البرنامج بس — العمليات المحفوظة ودليل الأصناف مش بيتمسحوا.</p>
     <p class="muted" id="storeInfo"></p>
@@ -10395,7 +10433,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 /******/ ])["default"];
 });</script>
 <script>
-const APP_VER = "20261230dev";
+const APP_VER = "20261230dev2";
 const DB_NAME = "shams-dev-stockcard", CACHE_PFX = "shamsdev-", LS_PFX = "shamsdev-", FLAVOR = "dev";
 </script>
 <script>
@@ -10511,7 +10549,7 @@ if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) { 
 
 // ---------------- navigation ----------------
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => showPage(b.dataset.p));
-function showPage(p) { document.querySelectorAll('main>section').forEach(s => s.classList.toggle('hide', s.id !== p)); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p)); if (p !== 'pScan') stopCam(); if (p === 'pOps') renderOps(); if (p === 'pExp') renderExp(); if (p === 'pCard') cardEnter(); if (p === 'pInv') invEnter(); scrollTo(0, 0); }
+function showPage(p) { document.querySelectorAll('main>section').forEach(s => s.classList.toggle('hide', s.id !== p)); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p)); if (p !== 'pScan') stopCam(); if (p !== 'pScan') { batchScan = false; $('#afterSave').classList.add('hide'); } if (p === 'pBatch') bEnter(); if (p === 'pOps') renderFollow(); if (p === 'pExp') renderExp(); if (p === 'pCard') cardEnter(); if (p === 'pInv') invEnter(); scrollTo(0, 0); }
 
 // ---------------- camera scanning ----------------
 let stream = null, scanning = false, detector = null, track = null, torchOn = false;
@@ -10537,7 +10575,7 @@ async function startCam() {
 function camFail(msg) { const e = $('#camErr'); e.textContent = msg; e.classList.remove('hide'); stopCam(); }
 function stopCam() { scanning = false; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; track = null; torchOn = false; $('#cam').style.display = 'none'; $('#scanCard').classList.remove('hide'); }
 $('#torchBtn').onclick = async () => { try { torchOn = !torchOn; await track.applyConstraints({advanced: [{torch: torchOn}]}); } catch (e) {} };
-$('#stopBtn').onclick = () => { const back = cardScan, ib = invScan; cardScan = false; invScan = false; stopCam(); if (back) showPage('pCard'); if (ib) showPage('pInv'); };
+$('#stopBtn').onclick = () => { const back = cardScan, ib = invScan, bb = batchScan; cardScan = false; invScan = false; stopCam(); if (back) showPage('pCard'); if (ib) showPage('pInv'); if (bb) showPage('pBatch'); };
 $('#scanBtn').onclick = startCam;
 
 function decodeCanvas(w, h, both) {
@@ -10607,6 +10645,7 @@ let lastScan = {code: null, t: 0};
 async function onDecoded(raw, src) {
   const code = normCode(raw);
   if (cardScan) { cardScan = false; stopCam(); beep(CAT.has(code)); openCard(code); return; }
+  if (batchScan) { stopCam(); showPage('pBatch'); bAdd(code, src); return; }
   if (invScan) { invScan = false; stopCam(); showPage('pInv'); invOnCode(code, 'اسكان'); return; }
   const now = Date.now();
   if (src !== 'بحث يدوي' && code === lastScan.code && now - lastScan.t < 4000 && cur && cur.code === code) { toast('نفس الكود اتقرا تاني — اتجاهل'); return; }
@@ -10619,6 +10658,7 @@ async function onDecoded(raw, src) {
   $('#fQty').focus();
 }
 function openForm() {
+  $('#afterSave').classList.add('hide'); setTimeout(phFormBtn, 0);
   $('#formCard').classList.remove('hide'); $('#formErr').classList.add('hide');
   $('#fQty').value = ''; $('#fReq').value = ''; $('#fVou').value = ''; $('#fDate').value = today(); $('#unkChk').checked = false;
   $('#fPo').value = ''; $('#fSup').value = ''; $('#fDn').value = ''; $('#fPoQty').value = ''; $('#fType').value = 'إذن استلام'; $('#poInfo').innerHTML = ''; $('#poQtyWrap').classList.add('hide');
@@ -10667,6 +10707,7 @@ async function lookup(withSound) {
       <button class="btn ghost" id="cardFromScan" style="width:100%;margin-top:4px">📒 عرض حركة الصنف</button></div>`;
     $('#cardFromScan').onclick = () => { const c = cur.code; $('#formCard').classList.add('hide'); cur = null; openCard(c); };
     cur.avail = avail;
+    const lim = (((await getMeta('limits')) || {}).by || {})[code]; if (lim && lim[0] > 0 && avail <= lim[0]) box.insertAdjacentHTML('beforeend', `<div class="alert warn" style="font-size:14px">📉 الصنف وصل حد الطلب (${fmt(lim[0])} ${esc(r[2] || '')}).</div>`);
   }
   $('#fUnit').textContent = r && r[2] ? '— الوحدة: ' + r[2] : '';
   try { await invIssueHint(code); } catch (e) {}
@@ -10746,6 +10787,7 @@ $('#saveBtn').onclick = async () => {
   try {
     const r = CAT.get(code);
     const old = cur.editId ? (await allOps()).find(o => o.id === cur.editId) : null;
+    const oldDoc = old ? docOf(old) : '';
     const op = Object.assign(old || {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), ts: new Date().toISOString(), status: 'new'}, {
       code, raw: cur.raw ?? code, src: cur.src || '', name: r ? r[1] : '', unit: r ? r[2] : '', bal: r ? r[3] : null, loc: r ? r[6] : '', known: !!r,
       qty, date, edited: old ? new Date().toISOString() : undefined, kind: rcv ? 'receipt' : 'issue'},
@@ -10754,7 +10796,8 @@ $('#saveBtn').onclick = async () => {
     if (rcv) { const l = (await getMeta('sups')) || []; if (!l.includes(sup)) { l.unshift(sup); await setMeta('sups', l.slice(0, 60)); } fillSup(); }
     else { if (!old) await setMeta('lastIssue', {vou, rcpt, date}); await setMeta('lastRcpt', rcpt); await addRcpt(rcpt); }
     beep(true); toast(old ? '✓ اتعدلت على الموبايل' : (rcv ? '✓ الإضافة اتحفظت على الموبايل (لسه ما اتصدّرتش)' : '✓ اتحفظت على الموبايل (لسه ما اتصدّرتش)'));
-    cur = null; $('#formCard').classList.add('hide'); updateCount();
+    if (old && oldDoc && oldDoc !== docOf(op) && !(await allOps()).some(x => opKind(x) === opKind(op) && docOf(x) === oldDoc)) await phMove(opKind(op), oldDoc, docOf(op));
+    cur = null; $('#formCard').classList.add('hide'); updateCount(); afterSave(op);
   } catch (e) { err('حصلت مشكلة في الحفظ: ' + e.message); }
   finally { saving = false; $('#saveBtn').disabled = false; }
 };
@@ -10776,18 +10819,19 @@ async function editOp(id) {
 
 // ---------------- ops list ----------------
 let filt = 'new';
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { filt = b.dataset.f; document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); renderOps(); });
+document.querySelectorAll('#opTabs button').forEach(b => b.onclick = () => { filt = b.dataset.f; document.querySelectorAll('#opTabs button').forEach(x => x.classList.toggle('on', x === b)); renderOps(); });
 async function updateCount() { const ops = await allOps(); $('#newCount').textContent = ops.filter(o => o.status === 'new').length; return ops; }
 async function renderOps() {
   const ops = (await updateCount()).filter(o => filt === 'all' || o.status === filt).sort((a, b) => b.ts.localeCompare(a.ts));
   const L = $('#opsList');
   if (!ops.length) { L.innerHTML = `<div class="card muted">${filt === 'new' ? 'مفيش عمليات محفوظة لسه ما اتصدّرتش.' : 'مفيش عمليات.'}</div>`; return; }
+  const phs = new Set(await phKeys());
   L.innerHTML = ops.map(o => `<div class="card op ${o.status} ${opKind(o) === 'receipt' ? 'rcv' : ''}"><div class="t">${opKind(o) === 'receipt' ? '<span class="kind rcv">إضافة</span>' : '<span class="kind iss">صرف</span>'}${o.known ? esc(o.name) : '⛔ كود مش في الدليل'}</div>
     <div class="m"><span class="code">${esc(o.code)}</span><br>الكمية: <b>${fmt(o.qty)} ${esc(o.unit)}</b> · ${opKind(o) === 'receipt' ? `${esc(o.rtype)} <b>${esc(o.dn)}</b>${o.po ? ' · PO: <b>' + esc(o.po) + '</b>' : ''} · المورد: <b>${esc(o.supplier)}</b>` : `المهندس / المستلم: <b>${esc(o.rcpt)}</b>${o.req ? ' · طلب: <b>' + esc(o.req) + '</b>' : ''}${o.vou ? ' · إذن ورقي: <b>' + esc(o.vou) + '</b>' : ''}`}<br>التاريخ: ${esc(o.date)} · ${o.status === 'new' ? '<span class="st new">محفوظة على الموبايل — لسه ما اتصدّرتش</span>' : '<span class="st exp">اتصدّرت ' + esc((o.exportedAt || '').slice(0, 16).replace('T', ' ')) + ' — اتأكد إنها اتلصقت في الشيت</span>'}</div>
-    <div class="acts">${o.status === 'new' ? `<button class="btn ghost" data-a="edit" data-id="${o.id}">✏️ تعديل</button><button class="btn red" data-a="del" data-id="${o.id}">🗑 حذف</button>` : `<button class="btn ghost" data-a="back" data-id="${o.id}">↩ رجّعها جديدة</button><button class="btn red" data-a="del" data-id="${o.id}">🗑 حذف</button>`}</div></div>`).join('');
+    <div class="acts">${o.status === 'new' ? `<button class="btn ghost" data-a="edit" data-id="${o.id}">✏️ تعديل</button><button class="btn red" data-a="del" data-id="${o.id}">🗑 حذف</button>` : `<button class="btn ghost" data-a="back" data-id="${o.id}">↩ رجّعها جديدة</button><button class="btn red" data-a="del" data-id="${o.id}">🗑 حذف</button>`}</div><div class="acts"><button class="btn ghost" data-a="msg" data-id="${o.id}">💬 رسالة</button>${docOf(o) ? `<button class="btn ghost" data-a="pic" data-id="${o.id}">${phs.has(phKey(opKind(o), docOf(o))) ? '🖼️ صورة الإذن' : '📸 ضيف صورة'}</button>` : ''}</div></div>`).join('');
   L.querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
     const id = b.dataset.id, a = b.dataset.a; const o = (await allOps()).find(x => x.id === id);
-    if (a === 'edit') return editOp(id);
+    if (a === 'edit') return editOp(id); if (a === 'msg') return opMsg(o); if (a === 'pic') return photoView(opKind(o), docOf(o), renderOps);
     if (a === 'del') { const v = await modal('حذف العملية؟', `${opKind(o) === 'receipt' ? 'إضافة' : 'صرف'}: ${o.name || o.code}\nالكمية ${fmt(o.qty)} — ${o.rcpt || o.supplier}`, [{t: 'أيوه احذف', v: 1, cls: 'red'}, {t: 'لا', v: 0, cls: 'ghost'}]); if (v) { await delOp(id); toast('اتحذفت'); renderOps(); } }
     if (a === 'back') { o.status = 'new'; delete o.exportedAt; await putOp(o); renderOps(); }
   });
@@ -10796,10 +10840,10 @@ async function renderOps() {
 // ---------------- export (xlsx, built locally) ----------------
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
-function zipStore(files) { // files: [{name, data:string}]
+function zipStore(files, type) { // files: [{name, data:string}]
   const enc = new TextEncoder(); const parts = [], central = []; let off = 0;
   for (const f of files) {
-    const name = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data);
+    const name = enc.encode(f.name), data = typeof f.data === 'string' ? enc.encode(f.data) : f.data, crc = crc32(data);
     const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
     parts.push(new Uint8Array(h.buffer), name, data);
     const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
@@ -10807,7 +10851,7 @@ function zipStore(files) { // files: [{name, data:string}]
   }
   const csize = central.reduce((a, b) => a + b.length, 0);
   const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csize, true); e.setUint32(16, off, true);
-  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], {type: type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
 const xe = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
 const serial = d => { const [y, m, dd] = d.split('-').map(Number); return (Date.UTC(y, m - 1, dd) - Date.UTC(1899, 11, 30)) / 864e5; };
@@ -10910,7 +10954,7 @@ async function renderExp() {
   const ops = await allOps(); const n = ops.filter(o => o.status === 'new').length, e = ops.length - n;
   const nr = ops.filter(o => o.status === 'new' && opKind(o) === 'receipt').length;
   $('#expInfo').innerHTML = `على الموبايل دلوقتي: <b>${n}</b> عملية لسه ما اتصدّرتش (${n - nr} صرف و${nr} إضافة)، و<b>${e}</b> اتصدّرت.`;
-  $('#exportBtn').disabled = !n;
+  $('#exportBtn').disabled = !n; phInfo(); $('#stName').value = await storeName();
   try { const est = await navigator.storage.estimate(); const p = navigator.storage.persisted ? await navigator.storage.persisted() : false; $('#storeInfo').textContent = `التخزين: ${(est.usage / 1024).toFixed(0)} KB مستخدم — ${p ? 'محمي من المسح التلقائي ✓' : 'غير محمي (صدّر أول بأول)'} — نسخة التطبيق ${APP_VER}`; } catch (x) {}
 }
 
@@ -10925,13 +10969,14 @@ $('#catInput').onchange = async e => {
   paint(); const tick = setInterval(paint, 1000);
   const step = async t => { stepTxt = t; paint(); await new Promise(r => setTimeout(r, 0)); };
   try {
-    const {rows, workers, pos, moves, types, site, qsp, paper, paperKeys, engs, paperNext, orphan, movesNext, physCol, hdrRow} = await readStockSheet(f, step);
+    const {rows, limits, workers, pos, moves, types, site, qsp, paper, paperKeys, engs, paperNext, orphan, movesNext, physCol, hdrRow} = await readStockSheet(f, step);
     clearInterval(tick);
     if (rows.length < 10) throw new Error('لقيت ' + rows.length + ' صنف بس — اتأكد إنه ملف المخزن.');
     const d = new Date(f.lastModified || Date.now()); const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     await setMeta('catalog', {rows, date: ds, src: f.name, physCol, hdrRow, at: new Date().toISOString()});
     if (workers.length) await setMeta('workers', workers);
     if (engs.length) await setMeta('engs', engs);
+    await setMeta('limits', limits ? {by: limits, date: ds} : null);
     await setMeta('pos', pos); POS = pos;
     await setMeta('ledger', {moves: moves || [], types, site, qsp, paper, paperKeys, paperNext, movesNext, ok: !!moves, date: ds, src: f.name}); LEDGER = null;
     loadCat(rows, ds, f.name); fillRcpts(); fillSup();
@@ -11009,7 +11054,7 @@ async function readStockSheet(f, step = async () => {}) {
   // header row: find by titles (row 5 in the current file)
   // column titles changed over time: accept the old and the new names
   const want = {code: ['كود الصنف'], name: ['اسم الصنف'], unit: ['الوحدة'], bal: ['الرصيد الدفتري', 'الرصيد السيستم', 'رصيد السيستم'], phys: ['الجرد الفعلي'],
-    pend: ['صرف لم يُسجل', 'صرف لم يسجل', 'صرف معلق*'], loc: ['كود الموقع']};
+    pend: ['صرف لم يُسجل', 'صرف لم يسجل', 'صرف معلق*'], loc: ['كود الموقع'], zone: ['اسم المنطقة']};
   const pick = (inv, names) => { for (const n of names) { if (n.endsWith('*')) { const k = Object.keys(inv).find(t => t.startsWith(n.slice(0, -1))); if (k) return inv[k]; } else if (inv[n]) return inv[n]; } return undefined; };
   let hr = null, cols = {};
   for (const [rn, m] of grid) { if (rn > 15) break; const inv = {}; for (const [c, v] of Object.entries(m)) if (typeof v === 'string') inv[v.trim()] = c;
@@ -11018,7 +11063,7 @@ async function readStockSheet(f, step = async () => {}) {
   const num = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Math.round(Number(v) * 1000) / 1000;
   const rows = [];
   for (const [rn, m] of [...grid].sort((a, b) => a[0] - b[0])) { if (rn <= hr) continue; const c = m[cols.code]; if (c === null || c === undefined || c === '') continue;
-    rows.push([String(c), String(m[cols.name] ?? '').trim(), String(m[cols.unit] ?? ''), num(m[cols.bal]), cols.phys ? num(m[cols.phys]) : null, cols.pend ? (num(m[cols.pend]) || 0) : 0, cols.loc ? String(m[cols.loc] ?? '') : '', rn]); }
+    rows.push([String(c), String(m[cols.name] ?? '').trim(), String(m[cols.unit] ?? ''), num(m[cols.bal]), cols.phys ? num(m[cols.phys]) : null, cols.pend ? (num(m[cols.pend]) || 0) : 0, cols.loc ? String(m[cols.loc] ?? '') : '', rn, cols.zone ? String(m[cols.zone] ?? '') : '']); }
   if (rows.length && rows.every(r => r[1] === '' && r[3] === null)) throw new Error('الملف مفيهوش قيم محسوبة. افتحه في Excel واحفظه وبعدين جرّب تاني.');
   // workers (ورقة «العمال» — عمود «اسم العامل»)، اختياري
   let workers = [];
@@ -11050,14 +11095,14 @@ async function readStockSheet(f, step = async () => {}) {
   // paper issue permits not yet posted on the company system («الأذون الورقية» — «معلق؟» = 1)
   let paper = [], paperKeys = [], engs = [], paperNext = 0, orphan = [];
   try { const pp = sheetPath('الأذون الورقية'); if (pp && z[pp]) { await step('بقرا «الأذون الورقية»'); const rws = fastRows(await z[pp]()); const h = findHdr(rws, ['كود الصنف', 'معلق؟']);
-    if (h) { const C = h.col; paperNext = h.rn + 1; const ec = C['المهندس / المشرف'], el = Object.keys(C).find(t => t.startsWith('قائمة المهندسين')), known = new Set(rows.map(r => r[0])); const qk = Object.keys(C).find(t => t.startsWith('الكمية')); const sk = Object.keys(C).find(t => t.startsWith('رقم الإذن الورقي'));
+    if (h) { const C = h.col; paperNext = h.rn + 1; const ec = C['المهندس / المشرف'], el = Object.keys(C).find(t => t.startsWith('قائمة المهندسين')), known = new Set(rows.map(r => r[0])); const qk = Object.keys(C).find(t => t.startsWith('الكمية')); const sk = Object.keys(C).find(t => t.startsWith('رقم الإذن الورقي')), ok = Object.keys(C).find(t => t.startsWith('رقم صرف الأوركيدا'));
       for (const [rn, o] of rws) { if (rn <= h.rn) continue; const code = o[C['كود الصنف']]; const q = Number(o[C[qk]]); const ser = String(sk ? o[C[sk]] ?? '' : '').trim();
         for (const e of [el && o[C[el]], ec && o[ec]]) if (typeof e === 'string' && e.trim() && !engs.some(x => x.trim() === e.trim())) engs.push(e);
         if (code || ser || q > 0) paperNext = rn + 1;
         if (code && ser) paperKeys.push(String(code).trim() + '|' + ser);
         if (code && Number(o[C['معلق؟']]) === 1 && !known.has(String(code).trim())) orphan.push('إذن ' + (ser || '—') + ' (صف ' + rn + '): ' + String(o[C['اسم الصنف']] ?? code));
         if (!code || !(q > 0) || Number(o[C['معلق؟']]) !== 1) continue;
-        paper.push([String(code).trim(), typeof o[C['التاريخ']] === 'number' ? o[C['التاريخ']] : null, q, String(o[C['المهندس / المشرف']] ?? '').trim(), String(sk ? o[C[sk]] ?? '' : '').trim(), rn]); } } } } catch (e) {}
+        paper.push([String(code).trim(), typeof o[C['التاريخ']] === 'number' ? o[C['التاريخ']] : null, q, String(o[C['المهندس / المشرف']] ?? '').trim(), String(sk ? o[C[sk]] ?? '' : '').trim(), rn, String(ok ? o[C[ok]] ?? '' : '').trim(), String(o[C['اتبعت للمهندس؟']] ?? '').trim(), String(o[C['اسم الصنف']] ?? '').trim()]); } } } } catch (e) {}
   // purchase orders («أوامر التوريد»): PO, code, supplier, PO qty, received, remaining — optional
   let pos = [];
   try { const pp = sheetPath('أوامر التوريد'); if (pp && z[pp]) { await step('بقرا «أوامر التوريد»'); let hr2 = null, c2 = {};
@@ -11066,8 +11111,12 @@ async function readStockSheet(f, step = async () => {}) {
       if (!hr2) { const inv = {}; for (const [c, v] of Object.entries(m)) if (typeof v === 'string') inv[v.trim()] = c; if (inv[want2.po] && inv[want2.code]) { hr2 = 1; for (const k in want2) c2[k] = inv[want2[k]]; } continue; }
       const po = m[c2.po], code = m[c2.code]; if (po === null || po === undefined || po === '' || !code) continue;
       pos.push({po: String(po), code: String(code), sup: String(m[c2.sup] ?? ''), qty: num(m[c2.qty]) || 0, rec: num(m[c2.rec]) || 0, rem: num(m[c2.rem]) ?? 0}); } } } catch (e) {}
+  // reorder limits («حد الطلب»): code → [reorder level, maximum, daily average] — optional
+  let limits = null;
+  try { const lp = sheetPath('حد الطلب'); if (lp && z[lp]) { await step('بقرا «حد الطلب»'); const rws = fastRows(await z[lp]()), h = findHdr(rws, ['كود الصنف', 'حد الطلب', 'الحد الأقصى']);
+    if (h) { limits = {}; const C = h.col; for (const [rn, o] of rws) { if (rn <= h.rn) continue; const c = o[C['كود الصنف']]; if (!c) continue; limits[String(c).trim()] = [num(o[C['حد الطلب']]) || 0, num(o[C['الحد الأقصى']]) || 0, num(o[C['متوسط يومي']]) || 0]; } } } } catch (e) { limits = null; }
   await step('بحفظ على الموبايل');
-  return {rows, workers: [...new Set(workers)], pos, moves, types, site, qsp, paper, paperKeys, engs, paperNext, orphan, movesNext: moves && moves.length ? Math.max(...moves.map(m => m[8])) + 1 : 0, physCol: cols.phys || '', hdrRow: hr};
+  return {rows, limits, workers: [...new Set(workers)], pos, moves, types, site, qsp, paper, paperKeys, engs, paperNext, orphan, movesNext: moves && moves.length ? Math.max(...moves.map(m => m[8])) + 1 : 0, physCol: cols.phys || '', hdrRow: hr};
 }
 
 // ---------------- stock movement card (read-only) ----------------
@@ -11832,6 +11881,188 @@ async function invIssueHint(code) {
   if (out.length) $('#lookupBox').insertAdjacentHTML('beforeend', `<div class="alert warn" style="font-size:13px">${out.map(esc).join('<br>')}</div>`);
 }
 
+
+// ---------------- full permit, permit photos, WhatsApp text, pending permits, shortages ----------------
+const docOf = o => String((opKind(o) === 'receipt' ? o.dn : o.vou) || '').trim();
+const UNIT_AR = {t: 'طن', nr: 'عدد', m: 'متر', m2: 'م2', m3: 'م3', kg: 'كجم', l: 'لتر', lt: 'لتر', ltr: 'لتر'};
+const unitAr = u => UNIT_AR[String(u || '').trim().toLowerCase()] || String(u || '').trim();
+const storeName = async () => (await getMeta('storeName')) || 'نادي الشمس';
+// what is really on the shelf: system balance − pending paper permits − phone issues + phone receipts
+async function openOps() { const L = await ledger(); return (await allOps()).filter(o => opOpen(o, L)); }
+function shelf(r, ops) { let v = (r[3] ?? 0) - (r[5] || 0); for (const o of ops) if (o.code === r[0]) v += opKind(o) === 'receipt' ? Number(o.qty) : -Number(o.qty); return Math.round(v * 1000) / 1000; }
+
+// ---- photos: kept in the existing «meta» store, key photo:<kind>:<document number>
+const phKey = (kind, doc) => `photo:${kind}:${String(doc).trim()}`;
+const phGet = async (kind, doc) => (await getMeta(phKey(kind, doc))) || [];
+const phKeys = () => tx('meta', 'readonly', s => s.getAllKeys(IDBKeyRange.bound('photo:', 'photo:￿')));
+async function phShrink(f) {
+  let bmp; try { bmp = await createImageBitmap(f); } catch (e) { bmp = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = URL.createObjectURL(f); }); }
+  if (!bmp) return null; const s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise(res => c.toBlob(res, 'image/jpeg', .75));
+}
+function pickImage(camera) { return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (camera) i.setAttribute('capture', 'environment'); i.className = 'hide phInput'; document.body.appendChild(i);
+  i.onchange = () => { const f = i.files[0]; i.remove(); res(f || null); }; i.addEventListener('cancel', () => { i.remove(); res(null); }); i.click(); }); }
+async function phAdd(kind, doc, camera) {
+  const f = await pickImage(camera); if (!f) return false; const b = await phShrink(f); if (!b) { toast('مقدرتش أقرا الصورة'); return false; }
+  try { const l = await phGet(kind, doc); l.push({t: new Date().toISOString(), b}); await setMeta(phKey(kind, doc), l); } catch (e) { toast('الصورة ما اتحفظتش: ' + e.message, 4000); return false; }
+  toast('✓ الصورة اتحفظت على الموبايل'); return true;
+}
+async function phMove(kind, from, to) { const l = await phGet(kind, from); if (!l.length || !to) return; await setMeta(phKey(kind, to), (await phGet(kind, to)).concat(l)); await tx('meta', 'readwrite', s => s.delete(phKey(kind, from))); }
+async function photoView(kind, doc, after) {
+  doc = String(doc || '').trim(); if (!doc) { toast('اكتب رقم الإذن الأول علشان الصورة تتربط بيه', 3000); return; }
+  const m = document.createElement('div'); m.className = 'modal'; let urls = [];
+  const close = () => { urls.forEach(u => URL.revokeObjectURL(u)); m.remove(); if (after) after(); };
+  const draw = async () => {
+    urls.forEach(u => URL.revokeObjectURL(u)); const l = await phGet(kind, doc); urls = l.map(x => URL.createObjectURL(x.b));
+    m.innerHTML = `<div class="box" style="max-height:92vh;overflow:auto"><h3>📸 صور إذن ${esc(doc)}</h3>${l.length ? l.map((x, i) => `<div style="margin-bottom:12px"><img src="${urls[i]}" alt="صورة إذن ${esc(doc)}" style="width:100%;border-radius:10px"><div class="row" style="margin-top:6px"><button class="btn ghost" data-sh="${i}">📨 مشاركة</button><button class="btn ghost" data-rm="${i}" style="color:var(--bad)">🗑 حذف</button></div></div>`).join('') : '<p class="muted">مفيش صورة للإذن ده لسه.</p>'}
+      <div class="row"><button class="btn org" data-add="1">📷 صوّر</button><button class="btn ghost" data-add="0">🖼️ من الموبايل</button></div><button class="btn ghost" data-x style="width:100%;margin-top:8px">قفل</button></div>`;
+    m.querySelector('[data-x]').onclick = close;
+    m.querySelectorAll('[data-add]').forEach(b => b.onclick = async () => { if (await phAdd(kind, doc, b.dataset.add === '1')) draw(); });
+    m.querySelectorAll('[data-sh]').forEach(b => b.onclick = () => saveBlob(l[+b.dataset.sh].b, `اذن_${doc.replace(/[^\p{L}\d_-]/gu, '_')}_${+b.dataset.sh + 1}.jpg`, 'صورة الإذن'));
+    m.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { if (!await modal('حذف الصورة؟', 'الحذف مالوش رجوع.', [{t: 'أيوه احذف', v: 1, cls: 'red'}, {t: 'لا', v: 0, cls: 'ghost'}])) return;
+      l.splice(+b.dataset.rm, 1); if (l.length) await setMeta(phKey(kind, doc), l); else await tx('meta', 'readwrite', s => s.delete(phKey(kind, doc))); draw(); });
+  };
+  await draw(); document.body.appendChild(m);
+}
+$('#fPhoto').onclick = () => { const rcv = isRcv(); photoView(rcv ? 'receipt' : 'issue', rcv ? $('#fDn').value : $('#fVou').value, phFormBtn); };
+async function phFormBtn() { const rcv = isRcv(), d = (rcv ? $('#fDn') : $('#fVou')).value.trim(); const n = d ? (await phGet(rcv ? 'receipt' : 'issue', d)).length : 0; $('#fPhoto').textContent = n ? `📸 صور الإذن (${n})` : '📸 صورة الإذن'; }
+$('#fVou').addEventListener('input', phFormBtn); $('#fDn').addEventListener('input', phFormBtn);
+async function phInfo() { const n = (await phKeys()).length; $('#phInfo').textContent = n ? `على الموبايل صور ${n} إذن. الصور مش بتروح مع ملف الإكسيل، فنزّل نسخة منها كل فترة.` : 'مفيش صور أذون لسه.'; $('#phZip').disabled = !n; }
+$('#phZip').onclick = async () => {
+  const files = []; for (const k of await phKeys()) { const [, kind, ...d] = k.split(':'); const l = await getMeta(k); for (let i = 0; i < l.length; i++) files.push({name: `${kind === 'receipt' ? 'استلام' : 'صرف'}_${d.join(':').replace(/[^\p{L}\d_-]/gu, '_')}_${i + 1}.jpg`, data: new Uint8Array(await l[i].b.arrayBuffer())}); }
+  if (files.length) await saveBlob(zipStore(files, 'application/zip'), `صور_الأذون_${today()}.zip`, files.length + ' صورة');
+};
+
+// ---- WhatsApp text (editable, then copy or share)
+async function textBox(title, text) {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box"><h3>${esc(title)}</h3><textarea id="waTxt" rows="11" style="width:100%;font:inherit;font-size:15px;padding:10px;border:1.5px solid var(--line);border-radius:10px" dir="rtl"></textarea><p class="muted">تقدر تعدّل الرسالة قبل ما تنسخها.</p><div class="btns"><button class="btn org" data-c>📋 نسخ الرسالة</button>${navigator.share ? '<button class="btn" data-s>📨 مشاركة على واتساب</button>' : ''}<button class="btn ghost" data-x>قفل</button></div></div>`;
+  const T = m.querySelector('textarea'); T.value = text;
+  m.querySelector('[data-x]').onclick = () => m.remove();
+  m.querySelector('[data-c]').onclick = async () => { try { await navigator.clipboard.writeText(T.value); } catch (e) { T.select(); document.execCommand('copy'); } toast('✓ الرسالة اتنسخت — الصقها في الجروب'); m.remove(); };
+  if (navigator.share) m.querySelector('[data-s]').onclick = async () => { try { await navigator.share({text: T.value}); m.remove(); } catch (e) { if (e.name !== 'AbortError') toast('المشاركة ما اشتغلتش — استخدم النسخ'); } };
+  document.body.appendChild(m);
+}
+async function opsText(list) {
+  const o = list[0], st = await storeName(), lines = list.map((x, i) => `${i + 1}) ${x.name || x.code}: ${fmt(x.qty)} ${unitAr(x.unit)}`.trim()).join('\n'), doc = docOf(o);
+  if (opKind(o) === 'receipt') return `تم استلام توريد شركة ${o.supplier} بمخزن ${st} بالكميات التالية\n${lines}${doc ? `\nوذلك طبقا لإذن رقم ${doc}` : ''}`;
+  return `تم صرف الخامات التالية من مخزن ${st}\n${lines}\nالمستلم: ${o.rcpt}${doc ? `\nإذن ورقي رقم: ${doc}` : ''}\nبتاريخ: ${o.date}`;
+}
+// all operations written on the same document
+async function sameDoc(o) { const d = docOf(o), k = opKind(o); if (!d) return [o]; return (await allOps()).filter(x => opKind(x) === k && docOf(x) === d && (k === 'receipt' ? x.supplier === o.supplier : x.rcpt === o.rcpt)).sort((a, b) => a.ts.localeCompare(b.ts)); }
+async function opMsg(o) { textBox('💬 رسالة واتساب', await opsText(await sameDoc(o))); }
+async function afterSave(o) {
+  const b = $('#afterSave'), d = docOf(o), l = await sameDoc(o); b.classList.remove('hide');
+  b.innerHTML = `<b style="color:var(--ok)">✓ اتحفظ ${opKind(o) === 'receipt' ? 'الاستلام' : 'الصرف'}${d ? ' — إذن ' + esc(d) : ''}${l.length > 1 ? ` (${l.length} أصناف)` : ''}</b><div class="row" style="margin-top:8px"><button class="btn ghost" data-m>💬 رسالة واتساب</button><button class="btn ghost" data-p>📸 صورة الإذن</button></div>`;
+  b.querySelector('[data-m]').onclick = () => opMsg(o); b.querySelector('[data-p]').onclick = () => photoView(opKind(o), d);
+}
+
+// ---- full permit
+let B = null, batchScan = false;
+const bEmpty = () => ({vou: '', eng: '', date: today(), lines: []});
+async function bLoad() { if (!B) B = (await getMeta('batchDraft')) || bEmpty(); return B; }
+const bKeep = () => setMeta('batchDraft', B);
+$('#batchBtn').onclick = async () => { await bLoad(); showPage('pBatch'); };
+$('#bBack').onclick = () => showPage('pScan');
+async function bEnter() { await bLoad(); $('#bVou').value = B.vou; $('#bEng').value = B.eng; $('#bDate').value = B.date; bPhotoBtn(); bRender(); }
+for (const [id, k] of [['#bVou', 'vou'], ['#bEng', 'eng'], ['#bDate', 'date']]) $(id).addEventListener('input', async () => { await bLoad(); B[k] = $(id).value; bKeep(); if (k === 'vou') bPhotoBtn(); });
+async function bPhotoBtn() { const n = B.vou.trim() ? (await phGet('issue', B.vou)).length : 0; $('#bPhotos').innerHTML = `<button class="btn ghost" style="width:100%;margin-top:10px">${n ? `📸 صور الإذن (${n})` : '📸 صورة الإذن'}</button>`; $('#bPhotos button').onclick = () => photoView('issue', B.vou, bPhotoBtn); }
+$('#bScan').onclick = () => { batchScan = true; showPage('pScan'); startCam(); };
+$('#bFind').onclick = () => { $('#bFindBox').classList.toggle('hide'); if (!$('#bFindBox').classList.contains('hide')) $('#bQ').focus(); };
+$('#bQ').oninput = () => { const q = $('#bQ').value.trim(), box = $('#bRes'); if (q.length < 2) { box.innerHTML = ''; return; } const ws = q.split(/\s+/), out = [];
+  for (const r of CAT.values()) if (ws.every(w => (r[0] + ' ' + r[1]).includes(w))) { out.push(r); if (out.length >= 30) break; }
+  box.innerHTML = out.length ? out.map(r => `<div data-c="${esc(r[0])}"><b>${esc(r[1])}</b><small class="code">${esc(r[0])} · ${esc(r[6])}</small></div>`).join('') : '<p class="muted">مفيش نتايج</p>';
+  box.querySelectorAll('[data-c]').forEach(d => d.onclick = () => { $('#bQ').value = ''; box.innerHTML = ''; $('#bFindBox').classList.add('hide'); bAdd(d.dataset.c, 'بحث يدوي'); }); };
+async function bAdd(code, src) {
+  await bLoad(); const r = CAT.get(code);
+  if (!r) { beep(false); await modal('الكود مش موجود في الدليل', `${code}\nاتأكد من الليبل أو استخدم البحث اليدوي.`, [{t: 'تمام', v: 1}]); return; }
+  beep(true); let i = B.lines.findIndex(l => l.code === code); if (i >= 0) toast('الصنف ده موجود في الإذن — عدّل كميته', 3000); else { B.lines.push({code, src, qty: ''}); i = B.lines.length - 1; }
+  await bKeep(); await bRender(); const f = document.querySelector(`#bLines [data-q="${i}"]`); if (f) { f.focus(); f.scrollIntoView({block: 'center'}); }
+}
+const bQty = l => l.qty === '' ? NaN : Number(String(l.qty).replace(',', '.'));
+async function bRender() {
+  const ops = await openOps(), L = $('#bLines');
+  L.innerHTML = B.lines.length ? B.lines.map((l, i) => { const r = CAT.get(l.code); return `<div class="bline"><div class="ivh"><b style="color:var(--navy)">${i + 1}) ${esc(r ? r[1] : '⛔ الكود مش في الدليل')}</b><button class="btn ghost" data-d="${i}" aria-label="احذف الصنف" style="padding:6px 11px">✕</button></div><small class="code muted" style="display:block">${esc(l.code)}</small>
+    <div class="row" style="align-items:center;margin-top:6px"><input type="number" inputmode="decimal" min="0" step="any" data-q="${i}" value="${esc(l.qty)}" placeholder="الكمية" aria-label="الكمية"><span>${esc(r ? r[2] : '')} · <small class="muted">الموجود: <b data-a="${i}">${r ? fmt(shelf(r, ops)) : '—'}</b></small></span></div><small data-w="${i}" style="color:var(--bad)"></small></div>`; }).join('') : '<p class="muted" style="text-align:center;padding:14px 0">اعمل اسكان لأول صنف في الإذن.</p>';
+  const warn = i => { const l = B.lines[i], r = CAT.get(l.code); L.querySelector(`[data-w="${i}"]`).textContent = r && bQty(l) > shelf(r, ops) + 1e-9 ? '⚠ أكتر من الموجود' : ''; };
+  B.lines.forEach((_, i) => warn(i));
+  L.querySelectorAll('[data-q]').forEach(f => f.oninput = () => { const i = +f.dataset.q; B.lines[i].qty = f.value; warn(i); bKeep(); });
+  L.querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { B.lines.splice(+b.dataset.d, 1); await bKeep(); bRender(); });
+  $('#bSave').textContent = B.lines.length ? `💾 حفظ الإذن كله (${B.lines.length} صنف)` : '💾 حفظ الإذن كله'; $('#bSave').disabled = !B.lines.length;
+}
+let bSaving = false;
+$('#bSave').onclick = async () => {
+  if (bSaving) return; bSaving = true;
+  try {
+    const stop = (t) => { beep(false); return modal('راجع الإذن', t, [{t: 'تمام', v: 1}]); };
+    const vou = B.vou.trim(), eng = B.eng.trim(), date = B.date || today();
+    if (!vou) return await stop('اكتب رقم الإذن الورقي.'); if (!eng) return await stop('اكتب اسم المهندس أو المشرف.');
+    const noCode = B.lines.filter(l => !CAT.has(l.code)); if (noCode.length) return await stop('أكواد مش في الدليل:\n' + noCode.map(l => l.code).join('\n'));
+    const noQ = B.lines.filter(l => !(bQty(l) > 0)); if (noQ.length) return await stop('اكتب كمية أكبر من صفر لـ:\n' + noQ.map(l => '• ' + CAT.get(l.code)[1]).join('\n'));
+    const all = await allOps(), led = await ledger(), ops = all.filter(o => opOpen(o, led));
+    const dup = B.lines.filter(l => all.some(o => opKind(o) === 'issue' && o.code === l.code && docOf(o) === vou));
+    if (dup.length) return await stop(`الأصناف دي متسجلة على الموبايل قبل كده بنفس الإذن ${vou}:\n` + dup.map(l => '• ' + CAT.get(l.code)[1]).join('\n') + '\nاحذفها من هنا أو صحّح رقم الإذن.');
+    const inF = B.lines.filter(l => (led.paperKeys || []).includes(l.code + '|' + vou)), over = B.lines.filter(l => bQty(l) > shelf(CAT.get(l.code), ops) + 1e-9);
+    if (inF.length && !await modal('الإذن ده متسجل في الشيت', `الأصناف دي متسجلة في «الأذون الورقية» على إذن ${vou}، ولو اتحفظت هنا هتتخصم مرتين:\n` + inF.map(l => '• ' + CAT.get(l.code)[1]).join('\n'), [{t: 'لا، هراجع', v: 0}, {t: 'احفظ برضه', v: 1, cls: 'ghost'}])) return;
+    if (over.length && !await modal('كميات أكبر من الموجود', over.map(l => `• ${CAT.get(l.code)[1]}: الموجود ${fmt(shelf(CAT.get(l.code), ops))} والمطلوب ${fmt(bQty(l))}`).join('\n') + '\nتحفظ برضه؟', [{t: 'لا، هراجع', v: 0}, {t: 'أيوه احفظ', v: 1, cls: 'org'}])) return;
+    const t0 = Date.now(), list = B.lines.map((l, i) => { const r = CAT.get(l.code); return {id: (t0 + i).toString(36) + Math.random().toString(36).slice(2, 7), ts: new Date(t0 + i).toISOString(), status: 'new', code: l.code, raw: l.code, src: l.src || '', name: r[1], unit: r[2], bal: r[3], loc: r[6], known: true, qty: bQty(l), date, kind: 'issue', rcpt: eng, req: '', vou}; });
+    await tx('ops', 'readwrite', s => { for (const o of list) s.put(o); }); // one transaction: all lines or none
+    await setMeta('lastRcpt', eng); await setMeta('lastIssue', {vou, rcpt: eng, date}); await addRcpt(eng);
+    B = bEmpty(); await bKeep(); beep(true); updateCount(); setMode('issue'); showPage('pScan'); afterSave(list[0]); toast(`✓ الإذن ${vou} اتحفظ — ${list.length} صنف`);
+  } catch (e) { await modal('الإذن ما اتحفظش', e.message + '\nالمسودة لسه موجودة.', [{t: 'تمام', v: 1}]); }
+  finally { bSaving = false; }
+};
+$('#bClear').onclick = async () => { if (!B.lines.length && !B.vou && !B.eng) return; if (await modal('مسح المسودة؟', 'الأصناف والكميات اللي كتبتها هنا هتتمسح. العمليات المحفوظة مش هتتلمس.', [{t: 'أيوه امسح', v: 1, cls: 'red'}, {t: 'لا', v: 0, cls: 'ghost'}])) { B = bEmpty(); await bKeep(); bEnter(); } };
+
+// ---- follow-up page: operations | pending permits | shortages
+let fol = 'ops', pEng = '', lowF = 'all', lowDirect = false;
+document.querySelectorAll('#folTabs button').forEach(b => b.onclick = () => { fol = b.dataset.v; renderFollow(); });
+async function renderFollow() {
+  document.querySelectorAll('#folTabs button').forEach(b => b.classList.toggle('on', b.dataset.v === fol));
+  for (const [k, id] of [['ops', '#opsWrap'], ['pend', '#pendWrap'], ['low', '#lowWrap']]) $(id).classList.toggle('hide', k !== fol);
+  if (fol === 'ops') return renderOps(); if (fol === 'pend') return renderPend(); return renderLow();
+}
+async function pendList() {
+  const L = await ledger(), G = new Map(), now = dateSerial(today());
+  const put = (doc, eng, d, line, phone) => { const k = doc + '|' + eng; if (!G.has(k)) G.set(k, {doc, eng, d: null, lines: [], ork: '', sent: '', phone}); const g = G.get(k); if (d !== null && (g.d === null || d < g.d)) g.d = Math.floor(d); g.lines.push(line); return g; };
+  for (const q of L.paper || []) { const r = CAT.get(q[0]); const g = put(q[4] || '—', q[3] || '—', q[1], {name: r ? r[1] : (q[8] || q[0]), unit: r ? r[2] : '', qty: q[2]}, false); if (q[6]) g.ork = q[6]; if (q[7]) g.sent = q[7]; }
+  for (const o of (await allOps()).filter(o => opKind(o) === 'issue' && opOpen(o, L))) put(docOf(o) || 'من غير رقم', o.rcpt, dateSerial(o.date), {name: o.name || o.code, unit: o.unit, qty: o.qty}, true).phone = true;
+  return [...G.values()].map(g => ({...g, days: g.d === null ? null : now - g.d})).sort((a, b) => (b.days ?? 0) - (a.days ?? 0));
+}
+async function renderPend() {
+  const all = await pendList(), W = $('#pendWrap'), engs = [...new Set(all.map(g => g.eng))].sort(); if (pEng && !engs.includes(pEng)) pEng = '';
+  const L = pEng ? all.filter(g => g.eng === pEng) : all, late = L.filter(g => g.days >= 7).length, ph = new Set(await phKeys());
+  W.innerHTML = `<div class="card"><b style="color:var(--navy)">⏳ أذون لسه ما اتعملتش على الأوركيدا</b><div class="kv"><div><small>أذون</small><span>${L.length}</span></div><div><small>بنود</small><span>${L.reduce((a, g) => a + g.lines.length, 0)}</span></div><div class="${late ? 'hi' : ''}"><small>بقالها 7 أيام أو أكتر</small><span>${late}</span></div></div>
+    <div class="fchips"><button data-e="" class="${pEng ? '' : 'on'}">الكل (${all.length})</button>${engs.map(e => `<button data-e="${esc(e)}" class="${pEng === e ? 'on' : ''}">${esc(e)} (${all.filter(g => g.eng === e).length})</button>`).join('')}</div>
+    <button class="btn ghost" id="pMsg" style="width:100%" ${L.length ? '' : 'disabled'}>💬 رسالة تذكير ${pEng ? 'لـ' + esc(pEng) : 'بكل الأذون'}</button><p class="muted" style="margin-bottom:0">من آخر ملف استوردته (${esc(CAT_DATE || '—')}) وعمليات الموبايل. استورد الشيت بعد كل تعديل علشان القايمة تبقى مظبوطة.</p></div>
+    ${L.map((g, i) => `<div class="card op"><div class="ivh"><span class="t">إذن <span class="code">${esc(g.doc)}</span></span><span class="res ${g.days >= 7 ? 'short' : 'flag'}">${g.days === null ? 'من غير تاريخ' : g.days <= 0 ? 'النهارده' : 'بقاله ' + g.days + ' يوم'}</span></div><div class="m">${esc(g.eng)}${g.d !== null ? ' · ' + fmtDT(g.d) : ''}${g.phone ? ' · <b>على الموبايل — لسه مش في الشيت</b>' : ''}${g.sent ? ' · ' + esc(g.sent) : ''}<br>${g.lines.map(l => `• ${esc(l.name)}: <b>${fmt(l.qty)} ${esc(l.unit)}</b>`).join('<br>')}${g.ork ? `<br><b style="color:var(--warn)">مكتوب له رقم أوركيدا ${esc(g.ork)} بس الحركة مش موجودة في «المدخلات»</b>` : ''}</div>${/^(—|من غير رقم)$/.test(g.doc) ? '' : `<div class="acts"><button class="btn ghost" data-ph="${i}">${ph.has(phKey('issue', g.doc)) ? '🖼️ صورة الإذن' : '📸 ضيف صورة'}</button></div>`}</div>`).join('') || '<div class="card muted">مفيش أذون معلقة.</div>'}`;
+  W.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { pEng = b.dataset.e; renderPend(); });
+  W.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => photoView('issue', L[+b.dataset.ph].doc, renderPend));
+  $('#pMsg').onclick = async () => textBox('💬 رسالة تذكير', `برجاء عمل صرف من المشروع على الأوركيدا للأذون التالية — مخزن ${await storeName()}\n` + L.map(g => `\nإذن ${g.doc}${pEng ? '' : ' — ' + g.eng}${g.d !== null ? ' — ' + fmtDT(g.d) : ''}\n` + g.lines.map(l => `- ${l.name}: ${fmt(l.qty)} ${unitAr(l.unit)}`).join('\n')).join('\n'));
+}
+async function lowList() {
+  const lim = ((await getMeta('limits')) || {}).by || {}, ops = await openOps(), po = new Map(); for (const p of POS) if (p.rem > 0) po.set(p.code, (po.get(p.code) || 0) + p.rem);
+  const out = []; for (const r of CAT.values()) { const v = shelf(r, ops), l = lim[r[0]], direct = /مباشر/.test(r[8] || ''); let st = '';
+    if (v < -1e-9) st = 'neg'; else if (l && l[0] > 0) { if (v <= l[0]) st = 'now'; else if (v <= l[1]) st = 'near'; }
+    if (st) out.push({r, v, st, direct, lim: l ? l[0] : null, sug: st === 'now' || (st === 'neg' && l && l[0] > 0) ? (/^nr$/i.test(r[2]) ? Math.ceil(r3(l[1] - v)) : r3(l[1] - v)) : null, days: l && l[2] > 0 && v > 0 ? Math.floor(v / l[2]) : null, po: po.get(r[0]) || 0}); }
+  const k = {neg: 0, now: 1, near: 2}; return out.sort((a, b) => k[a.st] - k[b.st] || (a.days ?? -1) - (b.days ?? -1) || a.r[1].localeCompare(b.r[1], 'ar'));
+}
+const LOW_T = {neg: ['رصيد بالسالب', 'short'], now: ['اطلب دلوقتي', 'short'], near: ['قرّب يخلص', 'flag']};
+async function renderLow() {
+  const W = $('#lowWrap'), has = !!(await getMeta('limits')), all0 = await lowList(), hid = all0.filter(x => x.direct && x.st !== 'neg').length, all = lowDirect ? all0 : all0.filter(x => !x.direct || x.st === 'neg'), L = lowF === 'all' ? all : all.filter(x => x.st === lowF), n = s => all.filter(x => x.st === s).length;
+  W.innerHTML = `${has ? '' : '<div class="alert warn"><b>استورد ملف المخزن تاني</b>علشان البرنامج يقرا حدود الطلب من شيت «حد الطلب».</div>'}<div class="card"><b style="color:var(--navy)">📉 النواقص</b>
+    <div class="fchips"><button data-f="all">الكل (${all.length})</button><button data-f="neg">بالسالب (${n('neg')})</button><button data-f="now">اطلب دلوقتي (${n('now')})</button><button data-f="near">قرّب يخلص (${n('near')})</button></div>
+    ${hid ? `<label class="chk" style="color:var(--ink)"><input type="checkbox" id="lowD" ${lowDirect ? 'checked' : ''}><span>اعرض كمان أصناف «توريد مباشر للموقع» (${hid})</span></label>` : ''}
+    <div class="row" style="margin-top:8px"><button class="btn ghost" id="lMsg" ${L.length ? '' : 'disabled'}>💬 رسالة</button><button class="btn ghost" id="lXls" ${L.length ? '' : 'disabled'}>📊 Excel</button></div>
+    <p class="muted" style="margin-bottom:0">الحدود من شيت «حد الطلب» في ملفك، والرصيد هو الموجود فعلًا: السيستم ناقص الأذون المعلقة وعمليات الموبايل.</p></div>
+    ${L.map(x => `<div class="card" style="padding:11px 13px;margin-bottom:8px"><div class="ivh"><b style="color:var(--navy)">${esc(x.r[1])}</b><span class="res ${LOW_T[x.st][1]}">${LOW_T[x.st][0]}</span></div><small class="code muted" style="display:block">${esc(x.r[0])} · ${esc(x.r[6])}</small><div style="font-size:14px;line-height:1.7">الموجود: <b><bdi dir="ltr">${fmt(x.v)}</bdi> ${esc(x.r[2])}</b>${x.lim ? ` · حد الطلب: ${fmt(x.lim)}` : ''}${x.days !== null ? ` · يكفي حوالي ${x.days} يوم` : ''}${x.sug ? `<br>المقترح طلبه: <b>${fmt(x.sug)}</b>` : ''}${x.po ? `<br>متبقي على أوامر توريد: <b>${fmt(x.po)}</b>` : ''}</div></div>`).join('') || (has ? '<div class="card muted">مفيش نواقص هنا.</div>' : '')}`;
+  W.querySelectorAll('[data-f]').forEach(b => { b.classList.toggle('on', b.dataset.f === lowF); b.onclick = () => { lowF = b.dataset.f; renderLow(); }; });
+  if ($('#lowD')) $('#lowD').onchange = e => { lowDirect = e.target.checked; renderLow(); };
+  $('#lMsg').onclick = async () => textBox('💬 رسالة النواقص', `نواقص مخزن ${await storeName()} — ${today()}\n` + L.map((x, i) => `${i + 1}) ${x.r[1]}: الموجود ${fmt(x.v)} ${unitAr(x.r[2])}${x.sug ? ` — المقترح ${fmt(x.sug)}` : ''}`).join('\n'));
+  $('#lXls').onclick = async () => saveBlob(xlsxBook([{name: 'النواقص', title: `نواقص مخزن ${await storeName()} — ${today()}`, rows: [['كود الصنف', 'اسم الصنف', 'الوحدة', 'الموقع', 'الموجود', 'حد الطلب', 'المقترح طلبه', 'يكفي (يوم)', 'متبقي على أوامر توريد', 'الحالة']].concat(L.map(x => [{s: x.r[0]}, x.r[1], x.r[2], x.r[6], x.v, x.lim ?? '', x.sug ?? '', x.days ?? '', x.po || '', LOW_T[x.st][0]])), widths: [27, 42, 8, 10, 12, 12, 13, 11, 18, 14]}]), `النواقص_${today()}.xlsx`, L.length + ' صنف');
+}
+$('#stName').onchange = async () => { await setMeta('storeName', $('#stName').value.trim()); toast('اتحفظ اسم المخزن'); };
 
 // ---------------- boot ----------------
 (async () => {
