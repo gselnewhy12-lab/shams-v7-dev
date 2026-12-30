@@ -234,12 +234,20 @@ nav button{font-size:12px}
 <!-- ============ FULL PERMIT ============ -->
 <section id="pBatch" class="hide">
   <div class="card">
-    <div class="ivh"><h3>📄 إذن صرف كامل</h3><button class="btn ghost" id="bBack" style="padding:8px 14px">رجوع</button></div>
+    <div class="ivh"><h3 id="bTitle">📄 إذن صرف كامل</h3><button class="btn ghost" id="bBack" style="padding:8px 14px">رجوع</button></div>
     <div class="row">
-      <div><label for="bVou">رقم الإذن الورقي *</label><input id="bVou" autocomplete="off" inputmode="numeric" class="code"></div>
+      <div><label for="bVou" id="bVouL">رقم الإذن الورقي *</label><input id="bVou" autocomplete="off" inputmode="numeric" class="code"></div>
       <div><label for="bDate">التاريخ</label><input id="bDate" type="date"></div>
     </div>
-    <label for="bEng">المهندس / المشرف *</label>
+    <div id="bRcv" class="hide">
+      <div class="row">
+        <div><label for="bType">نوع الحركة</label><select id="bType"><option>إذن استلام</option><option>اضافه</option><option>تحويل من</option></select></div>
+        <div><label for="bPo">أمر التوريد PO <span id="bPoReq">*</span></label><input id="bPo" autocomplete="off" inputmode="numeric" class="code"></div>
+      </div>
+      <button class="btn ghost hide" id="bPull" style="width:100%;margin-top:8px"></button>
+      <small id="bPoMsg" style="color:var(--warn)"></small>
+    </div>
+    <label for="bEng" id="bEngL">المهندس / المشرف *</label>
     <input id="bEng" list="rcptList" autocomplete="off">
     <div id="bPhotos"></div>
   </div>
@@ -248,7 +256,7 @@ nav button{font-size:12px}
     <div id="bFindBox" class="hide"><label for="bQ">جزء من اسم الصنف أو الكود</label><input id="bQ" autocomplete="off"><div id="bRes" class="reslist"></div></div>
     <div id="bLines"></div>
     <button class="btn big" id="bSave" style="margin-top:10px">💾 حفظ الإذن كله</button>
-    <p class="muted">اللي بتكتبه هنا بيتحفظ كمسودة لوحده، فلو البرنامج اتقفل هتلاقيه. الحفظ على الموبايل بس — لازم تصدّر وتلصق في «الأذون الورقية».</p>
+    <p class="muted">اللي بتكتبه هنا بيتحفظ كمسودة لوحده، فلو البرنامج اتقفل هتلاقيه. الحفظ على الموبايل بس — لازم تصدّر وتلصق في <span id="bSheet">«الأذون الورقية»</span>.</p>
     <button class="btn ghost" id="bClear" style="width:100%">🗑 امسح المسودة</button>
   </div>
 </section>
@@ -10433,7 +10441,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 /******/ ])["default"];
 });</script>
 <script>
-const APP_VER = "20261230dev2";
+const APP_VER = "20261230dev3";
 const DB_NAME = "shams-dev-stockcard", CACHE_PFX = "shamsdev-", LS_PFX = "shamsdev-", FLAVOR = "dev";
 </script>
 <script>
@@ -10636,6 +10644,7 @@ let mode = 'issue'; try { if (localStorage.getItem(LS_PFX + 'mode') === 'receipt
 const isRcv = () => mode === 'receipt';
 function setMode(m, keep) { mode = m; try { localStorage.setItem(LS_PFX + 'mode', m); } catch (e) {}
   document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); document.body.classList.toggle('rcv', m === 'receipt');
+  $('#batchBtn').textContent = m === 'receipt' ? '📥 إذن استلام كامل (كذا صنف مرة واحدة)' : '📄 إذن صرف كامل (كذا صنف مرة واحدة)';
   $('#scanBtn').textContent = m === 'receipt' ? '📷 اسكان صنف التوريدة' : '📷 اسكان باركود';
   if (!keep) { cur = null; $('#formCard').classList.add('hide'); } }
 document.querySelectorAll('.modes button').forEach(b => b.onclick = () => setMode(b.dataset.m));
@@ -11959,15 +11968,30 @@ async function afterSave(o) {
 }
 
 // ---- full permit
-let B = null, batchScan = false;
-const bEmpty = () => ({vou: '', eng: '', date: today(), lines: []});
-async function bLoad() { if (!B) B = (await getMeta('batchDraft')) || bEmpty(); return B; }
-const bKeep = () => setMeta('batchDraft', B);
-$('#batchBtn').onclick = async () => { await bLoad(); showPage('pBatch'); };
+let B = null, batchScan = false, bk = 'issue'; // bk: issue = paper permit, receipt = delivery note
+const bR = () => bk === 'receipt', bKey = () => bR() ? 'batchDraftR' : 'batchDraft';
+const bEmpty = () => ({vou: '', eng: '', date: today(), rtype: 'إذن استلام', po: '', lines: []});
+async function bLoad() { if (!B) B = Object.assign(bEmpty(), (await getMeta(bKey())) || {}); return B; }
+const bKeep = () => setMeta(bKey(), B);
+$('#batchBtn').onclick = async () => { bk = mode; B = null; await bLoad(); showPage('pBatch'); };
 $('#bBack').onclick = () => showPage('pScan');
-async function bEnter() { await bLoad(); $('#bVou').value = B.vou; $('#bEng').value = B.eng; $('#bDate').value = B.date; bPhotoBtn(); bRender(); }
-for (const [id, k] of [['#bVou', 'vou'], ['#bEng', 'eng'], ['#bDate', 'date']]) $(id).addEventListener('input', async () => { await bLoad(); B[k] = $(id).value; bKeep(); if (k === 'vou') bPhotoBtn(); });
-async function bPhotoBtn() { const n = B.vou.trim() ? (await phGet('issue', B.vou)).length : 0; $('#bPhotos').innerHTML = `<button class="btn ghost" style="width:100%;margin-top:10px">${n ? `📸 صور الإذن (${n})` : '📸 صورة الإذن'}</button>`; $('#bPhotos button').onclick = () => photoView('issue', B.vou, bPhotoBtn); }
+async function bEnter() { await bLoad(); const R = bR();
+  $('#bTitle').textContent = R ? '📥 إذن استلام كامل' : '📄 إذن صرف كامل'; $('#bVouL').textContent = R ? 'رقم إذن التسليم / الاستلام *' : 'رقم الإذن الورقي *'; $('#bEngL').textContent = R ? 'المورد / الجهة *' : 'المهندس / المشرف *';
+  $('#bEng').setAttribute('list', R ? 'supList' : 'rcptList'); $('#bRcv').classList.toggle('hide', !R); $('#bSheet').textContent = R ? '«المدخلات»' : '«الأذون الورقية»';
+  $('#bVou').value = B.vou; $('#bEng').value = B.eng; $('#bDate').value = B.date; $('#bType').value = B.rtype; $('#bPo').value = B.po; bPhotoBtn(); bPoInfo(); bRender(); }
+for (const [id, k] of [['#bVou', 'vou'], ['#bEng', 'eng'], ['#bDate', 'date'], ['#bType', 'rtype'], ['#bPo', 'po']]) $(id).addEventListener('input', async () => { await bLoad(); B[k] = $(id).value; bKeep(); if (k === 'vou') bPhotoBtn(); if (k === 'po' || k === 'rtype') { bPoInfo(); bRender(); } });
+// what is still open on this purchase order for one item: file remainder − receipts on the phone not in the file yet
+const poOf = (po, code) => POS.find(p => String(p.po) === String(po).trim() && p.code === code);
+const poLeft = (po, code, ops) => { const p = poOf(po, code); if (!p) return null; return r3(p.rem - ops.filter(o => opKind(o) === 'receipt' && o.code === code && String(o.po || '').trim() === String(po).trim()).reduce((a, o) => a + Number(o.qty), 0)); };
+async function bPoInfo() {
+  if (!bR()) return; const po = B.po.trim(), all = POS.filter(p => String(p.po) === po), ops = await openOps(); $('#bPoReq').textContent = B.rtype === 'إذن استلام' ? '*' : '(اختياري)';
+  if (all.length && !B.eng.trim() && all[0].sup) { B.eng = all[0].sup; $('#bEng').value = B.eng; bKeep(); }
+  const open = all.filter(p => CAT.has(p.code) && poLeft(po, p.code, ops) > 1e-9 && !B.lines.some(l => l.code === p.code));
+  $('#bPull').classList.toggle('hide', !open.length); $('#bPull').textContent = `⬇️ هات أصناف أمر التوريد اللي لسه ما كملتش (${open.length})`;
+  $('#bPull').onclick = async () => { for (const p of open) B.lines.push({code: p.code, src: 'أمر التوريد', qty: ''}); await bKeep(); bPoInfo(); bRender(); };
+  $('#bPoMsg').textContent = po && !all.length ? 'أمر التوريد ده مش في الشيت اللي على الموبايل. راجع الرقم، أو كمّل لو هو أمر جديد.' : '';
+}
+async function bPhotoBtn() { const n = B.vou.trim() ? (await phGet(bk, B.vou)).length : 0; $('#bPhotos').innerHTML = `<button class="btn ghost" style="width:100%;margin-top:10px">${n ? `📸 صور الإذن (${n})` : '📸 صورة الإذن'}</button>`; $('#bPhotos button').onclick = () => photoView(bk, B.vou, bPhotoBtn); }
 $('#bScan').onclick = () => { batchScan = true; showPage('pScan'); startCam(); };
 $('#bFind').onclick = () => { $('#bFindBox').classList.toggle('hide'); if (!$('#bFindBox').classList.contains('hide')) $('#bQ').focus(); };
 $('#bQ').oninput = () => { const q = $('#bQ').value.trim(), box = $('#bRes'); if (q.length < 2) { box.innerHTML = ''; return; } const ws = q.split(/\s+/), out = [];
@@ -11978,17 +12002,18 @@ async function bAdd(code, src) {
   await bLoad(); const r = CAT.get(code);
   if (!r) { beep(false); await modal('الكود مش موجود في الدليل', `${code}\nاتأكد من الليبل أو استخدم البحث اليدوي.`, [{t: 'تمام', v: 1}]); return; }
   beep(true); let i = B.lines.findIndex(l => l.code === code); if (i >= 0) toast('الصنف ده موجود في الإذن — عدّل كميته', 3000); else { B.lines.push({code, src, qty: ''}); i = B.lines.length - 1; }
-  await bKeep(); await bRender(); const f = document.querySelector(`#bLines [data-q="${i}"]`); if (f) { f.focus(); f.scrollIntoView({block: 'center'}); }
+  await bKeep(); bPoInfo(); await bRender(); const f = document.querySelector(`#bLines [data-q="${i}"]`); if (f) { f.focus(); f.scrollIntoView({block: 'center'}); }
 }
 const bQty = l => l.qty === '' ? NaN : Number(String(l.qty).replace(',', '.'));
+const bWarnR = (l, ops) => { const po = B.po.trim(); if (!po || !POS.some(p => String(p.po) === po)) return ''; const left = poLeft(po, l.code, ops); return left === null ? '⚠ الصنف مش في أمر التوريد ده' : bQty(l) > left + 1e-9 ? '⚠ أكتر من المتبقي على أمر التوريد' : ''; };
 async function bRender() {
   const ops = await openOps(), L = $('#bLines');
   L.innerHTML = B.lines.length ? B.lines.map((l, i) => { const r = CAT.get(l.code); return `<div class="bline"><div class="ivh"><b style="color:var(--navy)">${i + 1}) ${esc(r ? r[1] : '⛔ الكود مش في الدليل')}</b><button class="btn ghost" data-d="${i}" aria-label="احذف الصنف" style="padding:6px 11px">✕</button></div><small class="code muted" style="display:block">${esc(l.code)}</small>
-    <div class="row" style="align-items:center;margin-top:6px"><input type="number" inputmode="decimal" min="0" step="any" data-q="${i}" value="${esc(l.qty)}" placeholder="الكمية" aria-label="الكمية"><span>${esc(r ? r[2] : '')} · <small class="muted">الموجود: <b data-a="${i}">${r ? fmt(shelf(r, ops)) : '—'}</b></small></span></div><small data-w="${i}" style="color:var(--bad)"></small></div>`; }).join('') : '<p class="muted" style="text-align:center;padding:14px 0">اعمل اسكان لأول صنف في الإذن.</p>';
-  const warn = i => { const l = B.lines[i], r = CAT.get(l.code); L.querySelector(`[data-w="${i}"]`).textContent = r && bQty(l) > shelf(r, ops) + 1e-9 ? '⚠ أكتر من الموجود' : ''; };
+    <div class="row" style="align-items:center;margin-top:6px"><input type="number" inputmode="decimal" min="0" step="any" data-q="${i}" value="${esc(l.qty)}" placeholder="الكمية" aria-label="الكمية"><span>${esc(r ? r[2] : '')} · <small class="muted">${bR() ? (B.po.trim() && poLeft(B.po, l.code, ops) !== null ? 'المتبقي على الأمر' : 'الموجود') : 'الموجود'}: <b data-a="${i}">${!r ? '—' : fmt(bR() && B.po.trim() && poLeft(B.po, l.code, ops) !== null ? poLeft(B.po, l.code, ops) : shelf(r, ops))}</b></small></span></div><small data-w="${i}" style="color:var(--bad)"></small></div>`; }).join('') : '<p class="muted" style="text-align:center;padding:14px 0">اعمل اسكان لأول صنف في الإذن.</p>';
+  const warn = i => { const l = B.lines[i], r = CAT.get(l.code); L.querySelector(`[data-w="${i}"]`).textContent = bR() ? bWarnR(l, ops) : r && bQty(l) > shelf(r, ops) + 1e-9 ? '⚠ أكتر من الموجود' : ''; };
   B.lines.forEach((_, i) => warn(i));
   L.querySelectorAll('[data-q]').forEach(f => f.oninput = () => { const i = +f.dataset.q; B.lines[i].qty = f.value; warn(i); bKeep(); });
-  L.querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { B.lines.splice(+b.dataset.d, 1); await bKeep(); bRender(); });
+  L.querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { B.lines.splice(+b.dataset.d, 1); await bKeep(); bPoInfo(); bRender(); });
   $('#bSave').textContent = B.lines.length ? `💾 حفظ الإذن كله (${B.lines.length} صنف)` : '💾 حفظ الإذن كله'; $('#bSave').disabled = !B.lines.length;
 }
 let bSaving = false;
@@ -11997,6 +12022,7 @@ $('#bSave').onclick = async () => {
   try {
     const stop = (t) => { beep(false); return modal('راجع الإذن', t, [{t: 'تمام', v: 1}]); };
     const vou = B.vou.trim(), eng = B.eng.trim(), date = B.date || today();
+    if (bR()) return await bSaveR(stop, vou, eng, date);
     if (!vou) return await stop('اكتب رقم الإذن الورقي.'); if (!eng) return await stop('اكتب اسم المهندس أو المشرف.');
     const noCode = B.lines.filter(l => !CAT.has(l.code)); if (noCode.length) return await stop('أكواد مش في الدليل:\n' + noCode.map(l => l.code).join('\n'));
     const noQ = B.lines.filter(l => !(bQty(l) > 0)); if (noQ.length) return await stop('اكتب كمية أكبر من صفر لـ:\n' + noQ.map(l => '• ' + CAT.get(l.code)[1]).join('\n'));
@@ -12013,7 +12039,22 @@ $('#bSave').onclick = async () => {
   } catch (e) { await modal('الإذن ما اتحفظش', e.message + '\nالمسودة لسه موجودة.', [{t: 'تمام', v: 1}]); }
   finally { bSaving = false; }
 };
-$('#bClear').onclick = async () => { if (!B.lines.length && !B.vou && !B.eng) return; if (await modal('مسح المسودة؟', 'الأصناف والكميات اللي كتبتها هنا هتتمسح. العمليات المحفوظة مش هتتلمس.', [{t: 'أيوه امسح', v: 1, cls: 'red'}, {t: 'لا', v: 0, cls: 'ghost'}])) { B = bEmpty(); await bKeep(); bEnter(); } };
+async function bSaveR(stop, dn, sup, date) {
+  const po = B.po.trim(), rtype = B.rtype, nm = l => '• ' + (CAT.has(l.code) ? CAT.get(l.code)[1] : l.code);
+  if (!dn) return stop('اكتب رقم إذن التسليم أو الاستلام.'); if (rtype === 'إذن استلام' && !po) return stop('اكتب رقم أمر التوريد (PO).'); if (!sup) return stop('اكتب اسم المورد أو الجهة.');
+  const noCode = B.lines.filter(l => !CAT.has(l.code)); if (noCode.length) return stop('أكواد مش في الدليل:\n' + noCode.map(nm).join('\n'));
+  const noQ = B.lines.filter(l => !(bQty(l) > 0)); if (noQ.length) return stop('اكتب الكمية المستلمة، أو امسح الصنف اللي ما وصلش:\n' + noQ.map(nm).join('\n'));
+  const all = await allOps(), led = await ledger(), ops = all.filter(o => opOpen(o, led));
+  const dup = B.lines.filter(l => all.some(o => opKind(o) === 'receipt' && o.code === l.code && docOf(o) === dn && String(o.po || '') === po)); if (dup.length) return stop(`الأصناف دي متسجلة على الموبايل قبل كده بنفس الإذن ${dn}:\n` + dup.map(nm).join('\n'));
+  const inF = B.lines.filter(l => opInFile({kind: 'receipt', code: l.code, dn, rtype}, led)), over = B.lines.filter(l => bWarnR(l, ops));
+  if (inF.length && !await modal('الاستلام ده متسجل في الشيت', `الأصناف دي موجودة في «المدخلات» بنفس الإذن ${dn}، ولو اتحفظت هنا هتتضاف مرتين:\n` + inF.map(nm).join('\n'), [{t: 'لا، هراجع', v: 0}, {t: 'احفظ برضه', v: 1, cls: 'ghost'}])) return;
+  if (over.length && !await modal('راجع أمر التوريد', over.map(l => `${nm(l)} (${fmt(bQty(l))}): ${bWarnR(l, ops).slice(2)}`).join('\n') + '\nتحفظ برضه؟', [{t: 'لا، هراجع', v: 0}, {t: 'أيوه احفظ', v: 1, cls: 'org'}])) return;
+  const t0 = Date.now(), list = B.lines.map((l, i) => { const r = CAT.get(l.code); return {id: (t0 + i).toString(36) + Math.random().toString(36).slice(2, 7), ts: new Date(t0 + i).toISOString(), status: 'new', code: l.code, raw: l.code, src: l.src || '', name: r[1], unit: r[2], bal: r[3], loc: r[6], known: true, qty: bQty(l), date, kind: 'receipt', rtype, po, poQty: null, supplier: sup, dn, rcpt: '', req: '', vou: ''}; });
+  await tx('ops', 'readwrite', s => { for (const o of list) s.put(o); }); // one transaction: all lines or none
+  const l = (await getMeta('sups')) || []; if (!l.includes(sup)) { l.unshift(sup); await setMeta('sups', l.slice(0, 60)); } fillSup();
+  B = bEmpty(); await bKeep(); beep(true); updateCount(); setMode('receipt'); showPage('pScan'); afterSave(list[0]); toast(`✓ الاستلام ${dn} اتحفظ — ${list.length} صنف`);
+}
+$('#bClear').onclick = async () => { if (!B.lines.length && !B.vou && !B.eng && !B.po) return; if (await modal('مسح المسودة؟', 'الأصناف والكميات اللي كتبتها هنا هتتمسح. العمليات المحفوظة مش هتتلمس.', [{t: 'أيوه امسح', v: 1, cls: 'red'}, {t: 'لا', v: 0, cls: 'ghost'}])) { B = bEmpty(); await bKeep(); bEnter(); } };
 
 // ---- follow-up page: operations | pending permits | shortages
 let fol = 'ops', pEng = '', lowF = 'all', lowDirect = false;
