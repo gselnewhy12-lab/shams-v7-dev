@@ -306,6 +306,12 @@ nav button{font-size:12px}
     <h3 style="margin:0 0 6px;color:var(--navy)">تفعيل الموبايل</h3>
     <p class="muted" style="margin:0">رقم الموبايل ده:</p><div id="accNo" class="code" style="font-size:20px;font-weight:700"></div><p class="muted" id="accSt"></p>
     <button class="btn ghost" id="accCopy" style="width:100%">📋 انسخ الرقم</button>
+    <details id="accMng" style="margin-top:12px"><summary style="font-weight:700;color:var(--navy);padding:8px 0">👥 إضافة أو إيقاف موبايل (لصاحب البرنامج)</summary>
+      <p id="accAll" style="line-height:1.8;font-size:14px"></p>
+      <label for="accNew">رقم الموبايل</label><input id="accNew" class="code" autocomplete="off" autocapitalize="characters">
+      <label for="accWho">اسم صاحبه (بيتحفظ على موبايلك بس)</label><input id="accWho" autocomplete="off">
+      <div class="row" style="margin-top:10px"><button class="btn" id="accAdd">➕ فعّل</button><button class="btn red" id="accDel">⛔ أوقف</button></div>
+    </details>
   </div>
   <div class="card">
     <h3 style="margin:0 0 6px;color:var(--navy)">التطبيق</h3>
@@ -10448,7 +10454,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 /******/ ])["default"];
 });</script>
 <script>
-const APP_VER = "20261230dev4";
+const APP_VER = "20261230dev5";
 const DB_NAME = "shams-dev-stockcard", CACHE_PFX = "shamsdev-", LS_PFX = "shamsdev-", FLAVOR = "dev";
 </script>
 <script>
@@ -12148,6 +12154,31 @@ async function accCopy() { const t = accText(await accDevice()); try { await nav
 $('#lkCopy').onclick = accCopy; $('#accCopy').onclick = accCopy; $('#lkExp').onclick = () => doExport('new');
 $('#lkAgain').onclick = async () => { $('#lkAgain').disabled = true; $('#lkMsg').textContent = 'جاري التأكد…'; await accCheck(true); $('#lkAgain').disabled = false; };
 addEventListener('online', () => accCheck()); document.addEventListener('visibilitychange', () => { if (!document.hidden) accCheck(); });
+
+// owner tool: builds the new access.json text; it only takes effect after the owner saves it on GitHub with his own account
+const accRepo = () => 'https://github.com/gselnewhy12-lab/' + (FLAVOR === 'dev' ? 'shams-v7-dev' : 'shams') + '/edit/main/access.json';
+const accNorm = t => { const s = String(t || '').toUpperCase().match(/[2-9A-HJ-NP-Z]{5}-?[2-9A-HJ-NP-Z]{5}(?![A-Z0-9])/); return s ? s[0].replace('-', '').replace(/^(.{5})/, '$1-') : ''; };
+async function accEdit(add) {
+  const id = accNorm($('#accNew').value), who = $('#accWho').value.trim(); if (!id) { await modal('الرقم مش مظبوط', 'الرقم 10 حروف وأرقام، زي ABCDE-23456. انسخه من رسالة صاحب الموبايل.', [{t: 'تمام', v: 1}]); return; }
+  if (!add && id === await accDevice()) { await modal('ده موبايلك إنت', 'لو وقفته هيتقفل عليك البرنامج.', [{t: 'تمام', v: 1}]); return; }
+  const j = await accFetch(); if (!j) { toast('محتاج نت علشان أجيب القايمة الحالية', 3500); return; }
+  const h = await accHash(id), has = j.allow.includes(h);
+  if (add === has) { await modal(add ? 'متفعّل من الأول' : 'مش متفعّل أصلًا', add ? 'الموبايل ده موجود في القايمة. لو لسه مقفول، خليه يفتح النت ويدوس «اتأكد تاني».' : 'الرقم ده مش في القايمة، فهو مقفول.', [{t: 'تمام', v: 1}]); return; }
+  const allow = add ? j.allow.concat(h) : j.allow.filter(x => x !== h), txt = JSON.stringify({mode: j.mode, allow});
+  const nm = (await getMeta('accNames')) || {}; if (add && who) nm[h] = {id, who}; await setMeta('accNames', nm);
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box" style="max-height:92vh;overflow:auto"><h3>${add ? '➕ تفعيل' : '⛔ إيقاف'} ${esc(id)}</h3><p class="muted">لسه ما اتنفذش — لازم تحفظه على GitHub بحسابك:</p><ol style="line-height:1.9;padding-right:20px;margin:0 0 10px"><li>دوس «انسخ النص».</li><li>دوس «افتح GitHub» وادخل بحسابك.</li><li>امسح كل المكتوب في الملف، والصق النص.</li><li>دوس Commit changes، وبعدها Commit changes تاني.</li><li>استنى دقيقتين، وعلى الموبايل التاني دوس «اتأكد تاني».</li></ol><textarea id="accTxt" readonly rows="4" dir="ltr" style="width:100%;font-size:12px"></textarea><div class="btns" style="margin-top:8px"><button class="btn org" data-c>📋 انسخ النص</button><a class="btn" data-g target="_blank" rel="noopener" style="text-align:center;text-decoration:none;border-radius:12px;padding:12px 14px">🔗 افتح GitHub</a><button class="btn ghost" data-x>قفل</button></div></div>`;
+  m.querySelector('#accTxt').value = txt; m.querySelector('[data-g]').href = accRepo(); m.querySelector('[data-x]').onclick = () => { m.remove(); accList(); };
+  m.querySelector('[data-c]').onclick = async () => { try { await navigator.clipboard.writeText(txt); } catch (e) { m.querySelector('#accTxt').select(); document.execCommand('copy'); } toast('✓ النص اتنسخ — الصقه في GitHub'); };
+  document.body.appendChild(m);
+}
+$('#accAdd').onclick = () => accEdit(true); $('#accDel').onclick = () => accEdit(false);
+async function accList() {
+  const j = await accFetch(), B = $('#accAll'); if (!j) { B.textContent = 'افتح النت علشان تشوف عدد الموبايلات.'; return; }
+  const nm = (await getMeta('accNames')) || {}, me = await accHash(await accDevice());
+  B.innerHTML = `<b>الموبايلات المتفعّلة: ${j.allow.length}</b><br>` + j.allow.map((h, i) => `${i + 1}) ${h === me ? 'الموبايل ده — ' + esc(accId) : nm[h] ? esc(nm[h].who) + ' — ' + esc(nm[h].id) : 'موبايل اسمه مش مكتوب هنا'}`).join('<br>');
+}
+$('#accMng').addEventListener('toggle', () => { if ($('#accMng').open) accList(); });
 
 // ---------------- boot ----------------
 (async () => {
