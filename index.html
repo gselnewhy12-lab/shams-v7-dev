@@ -192,13 +192,14 @@ nav button{font-size:12px}
         <div><label>التاريخ</label><input id="fDate" type="date"></div>
       </div>
       <div id="issueFields">
-      <label>المستلم / الجهة *</label>
+      <label for="fRcpt">المهندس / المشرف (أو المستلم) *</label>
       <input id="fRcpt" list="rcptList" autocomplete="off">
       <datalist id="rcptList"></datalist>
       <label>رقم طلب الصرف</label>
       <input id="fReq" autocomplete="off" inputmode="text">
-      <label for="fVou">رقم إذن الصرف</label>
+      <label for="fVou">رقم الإذن الورقي (السريال)</label>
       <input id="fVou" autocomplete="off" inputmode="numeric" class="code">
+      <button class="btn ghost hide" id="sameVou" style="width:100%;margin-top:6px"></button>
       </div>
       <div id="rcvFields" class="hide">
       <label for="fType">نوع الحركة</label>
@@ -220,7 +221,7 @@ nav button{font-size:12px}
         <button class="btn org" id="saveBtn">💾 حفظ على الموبايل</button>
         <button class="btn ghost" id="cancelBtn" style="flex:0 0 32%">إلغاء</button>
       </div>
-      <p class="muted" style="margin:8px 0 0">الحفظ هنا على الموبايل بس. العملية مش بتتسجل في شيت الإكسيل لوحدها — لازم تصدّرها وتلصقها في الشيت (الصرف في «صرف سريع بالاسكانر» والإضافة في «المدخلات»).</p>
+      <p class="muted" style="margin:8px 0 0">الحفظ هنا على الموبايل بس. العملية مش بتتسجل في شيت الإكسيل لوحدها — لازم تصدّرها وتلصقها في الشيت (الصرف في «الأذون الورقية» والإضافة في «المدخلات»).</p>
     </div>
   </div>
 </section>
@@ -234,18 +235,18 @@ nav button{font-size:12px}
 <!-- ============ EXPORT / SETTINGS ============ -->
 <section id="pExp" class="hide">
   <div class="card">
-    <h3 style="margin:0 0 6px;color:var(--navy)">تصدير لشيت «صرف سريع بالاسكانر»</h3>
+    <h3 style="margin:0 0 6px;color:var(--navy)">تصدير لملف المخزن</h3>
     <p class="muted" id="expInfo"></p>
     <button class="btn big" id="exportBtn">📤 صدّر العمليات الجديدة (ملف Excel)</button>
     <button class="btn ghost" id="exportAllBtn" style="width:100%;margin-top:8px">صدّر كل العمليات اللي على الموبايل</button>
-    <p class="muted">الملف فيه 3 ورقات: «صرف — للصق في صرف سريع» (أعمدة C إلى K)، و«إضافة — للصق في المدخلات» (أعمدة B إلى N)، و«مراجعة» (فيها كمان الوحدة ورقم إذن الصرف). التصدير <b>مش</b> بيضيف حاجة للشيت لوحده.</p>
+    <p class="muted">الملف فيه 3 ورقات: «صرف — للأذون الورقية» و«إضافة — للمدخلات» و«مراجعة». كل ورقة فيها جزئين، كل جزء بيتلصق لوحده (قيم)، ومكتوب فوق يتلصق فين. التصدير <b>مش</b> بيضيف حاجة للشيت لوحده.</p>
   </div>
   <div class="card">
     <h3 style="margin:0 0 6px;color:var(--navy)">تحديث دليل الأكواد والأرصدة</h3>
     <p class="muted" id="catInfo"></p>
     <button class="btn ghost" id="catBtn" style="width:100%">📥 اختار نسخة ملف المخزن (.xlsx) لتحديث الدليل</button>
     <input type="file" id="catInput" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hide">
-    <p class="muted">بيقرا ورقة «الرصيد والجرد» (الكود، الاسم، الوحدة، الرصيد الدفتري، صرف لم يُسجل، الموقع)، وأسماء العمال من «العمال»، وأوامر التوريد من «أوامر التوريد»، وكل الحركات من «المدخلات» وأنواعها من «الإعدادات» علشان كارت الصنف، والصرف اللي لسه ما اتسجلش من «صرف سريع بالاسكانر». البيانات بتتحفظ على الموبايل ده بس ومش بتترفع على النت، والملف نفسه مش بيتعدّل. لازم يكون .xlsx محفوظ من Excel.</p>
+    <p class="muted">بيقرا ورقة «الرصيد والجرد» (الكود، الاسم، الوحدة، الرصيد الدفتري، صرف لم يُسجل، الموقع)، وأسماء العمال من «العمال»، وأوامر التوريد من «أوامر التوريد»، وكل الحركات من «المدخلات» وأنواعها من «الإعدادات» علشان كارت الصنف، والصرف الورقي المعلق وأسماء المهندسين من «الأذون الورقية». البيانات بتتحفظ على الموبايل ده بس ومش بتترفع على النت، والملف نفسه مش بيتعدّل. لازم يكون .xlsx محفوظ من Excel.</p>
     <div id="catMsg"></div>
   </div>
   <div class="card">
@@ -259,6 +260,8 @@ nav button{font-size:12px}
     <button class="btn" id="installBtn" style="width:100%" disabled>⬇️ ثبّت التطبيق على الموبايل</button>
     <p class="muted" id="installHint">على آيفون: افتح من Safari ← زرار المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية».</p>
     <button class="btn ghost" id="clearExpBtn" style="width:100%">🧹 امسح العمليات اللي اتصدّرت (بعد ما تتأكد إنها اتلصقت في الشيت)</button>
+    <button class="btn red" id="freshBtn" style="width:100%;margin-top:8px">🧼 ابدأ على نظيف (امسح كل عمليات الصرف والإضافة القديمة)</button>
+    <p class="muted">بينزّل نسخة احتياطي بالعمليات الأول، وبعدين يمسحها من الموبايل ده. الدليل والأرصدة والجرد وملف المخزن مش بيتلمسوا.</p>
     <button class="btn ghost" id="updBtn" style="width:100%">🔄 حدّث البرنامج (محتاج نت)</button>
     <p class="muted" id="updInfo">بيجيب آخر نسخة من البرنامج بس — العمليات المحفوظة ودليل الأصناف مش بيتمسحوا.</p>
     <p class="muted" id="storeInfo"></p>
@@ -10392,7 +10395,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 /******/ ])["default"];
 });</script>
 <script>
-const APP_VER = "20261103dev";
+const APP_VER = "20261230dev";
 const DB_NAME = "shams-dev-stockcard", CACHE_PFX = "shamsdev-", LS_PFX = "shamsdev-", FLAVOR = "dev";
 </script>
 <script>
@@ -10622,6 +10625,8 @@ function openForm() {
   $('#issueFields').classList.toggle('hide', isRcv()); $('#rcvFields').classList.toggle('hide', !isRcv());
   $('#qtyLbl').textContent = isRcv() ? 'الكمية المستلمة *' : 'الكمية المصروفة *';
   $('#fUnit').textContent = '';
+  $('#sameVou').classList.add('hide');
+  if (!isRcv()) getMeta('lastIssue').then(v => { if (!v || !v.vou || (cur && cur.editId)) return; const b = $('#sameVou'); b.textContent = `↪ نفس الإذن اللي فات: ${v.vou} — ${v.rcpt}`; b.classList.remove('hide'); b.onclick = () => { $('#fVou').value = v.vou; $('#fRcpt').value = v.rcpt; $('#fDate').value = v.date; b.classList.add('hide'); }; });
   if (!isRcv()) getMeta('lastRcpt').then(v => { if (v && !$('#fRcpt').value) $('#fRcpt').value = v; });
   $('#saveBtn').textContent = isRcv() ? '💾 حفظ الإضافة على الموبايل' : '💾 حفظ على الموبايل'; $('#saveBtn').disabled = false;
 }
@@ -10629,7 +10634,16 @@ $('#lookupBtn').onclick = () => { cur = cur || {}; cur.code = normCode($('#fCode
 $('#fCode').onchange = $('#lookupBtn').onclick;
 $('#cancelBtn').onclick = () => { cur = null; $('#formCard').classList.add('hide'); };
 
-async function localPending(code, exceptId, kind) { const ops = await allOps(); return ops.filter(o => o.code === code && o.status === 'new' && o.id !== exceptId && (!kind || opKind(o) === kind)); }
+// true when the operation is already written in the imported store file (paper permit / «صرف سريع» row / receipt)
+function opInFile(o, L) {
+  if (opKind(o) === 'receipt') return (L.by.get(o.code) || []).some(m => m[4] === String(o.dn) && m[3] === (o.rtype || 'إذن استلام'));
+  if (o.vou && L.paperKeys && L.paperKeys.includes(o.code + '|' + String(o.vou).trim())) return true;
+  return (L.qsp || []).some(q => q[0] === o.code && Math.abs(q[2] - o.qty) < 1e-9 && String(q[4]) === String(o.req || '') && (q[1] === null || Math.floor(q[1]) === dateSerial(o.date)));
+}
+// operations that changed the shelf but are not in the file yet: not exported, or exported and still not pasted
+// (an exported issue without a permit number cannot be looked up in the file, so it stops counting after export)
+const opOpen = (o, L) => !opInFile(o, L) && (o.status === 'new' || opKind(o) === 'receipt' || !!o.vou);
+async function localPending(code, exceptId, kind) { const L = await ledger(); const ops = await allOps(); return ops.filter(o => o.code === code && opOpen(o, L) && o.id !== exceptId && (!kind || opKind(o) === kind)); }
 async function lookup(withSound) {
   const code = cur.code; const r = CAT.get(code); const box = $('#lookupBox');
   cur.known = !!r;
@@ -10658,7 +10672,7 @@ async function lookup(withSound) {
   try { await invIssueHint(code); } catch (e) {}
   if (isRcv()) fillPoList(code);
   // duplicate check
-  const pend = await localPending(code, cur.editId, mode);
+  const pend = (await localPending(code, cur.editId, mode)).filter(o => o.status === 'new');
   const dup = $('#dupBox');
   if (pend.length && !cur.editId) {
     dup.innerHTML = `<div class="alert warn"><b>⚠ الصنف ده ${isRcv() ? 'اتضاف' : 'اتصرف'} قبل كده على الموبايل ولسه ما اتصدّرش</b>${pend.map(o => opKind(o) === 'receipt' ? `• ${fmt(o.qty)} — PO ${esc(o.po || '—')} — إذن ${esc(o.dn)} (${esc(o.date)})` : `• ${fmt(o.qty)} — ${esc(o.rcpt)}${o.req ? ' — طلب ' + esc(o.req) : ''}${o.vou ? ' — إذن ' + esc(o.vou) : ''} (${esc(o.date)})`).join('<br>')}
@@ -10720,7 +10734,10 @@ $('#saveBtn').onclick = async () => {
       if (!v) return; }
   } else if (!rcpt) return err('اكتب اسم المستلم أو الجهة.');
   if (!rcv && vou) { const same = (await allOps()).find(o => opKind(o) === 'issue' && o.id !== cur.editId && o.code === code && String(o.vou || '') === vou);
-    if (same) return err(`الصرف ده متسجل قبل كده بنفس الصنف وإذن الصرف ${vou} (${fmt(same.qty)} — ${same.date}). لو ده صرف تاني فعلًا، صحّح رقم الإذن.`); }
+    if (same) return err(`الصرف ده متسجل قبل كده بنفس الصنف وإذن الصرف ${vou} (${fmt(same.qty)} — ${same.date}). لو ده صرف تاني فعلًا، صحّح رقم الإذن.`);
+    const inF = ((await ledger()).paperKeys || []).includes(code + '|' + vou);
+    if (inF) { const v = await modal('الإذن ده متسجل في الشيت', `الصنف ده متسجل في «الأذون الورقية» على إذن رقم ${vou}.\nلو حفظته هنا كمان هيتخصم مرتين.`, [{t: 'لا، بلاش', v: 0}, {t: 'احفظ برضه', v: 1, cls: 'ghost'}]); if (!v) return; } }
+  if (!rcv && !vou) { const v = await modal('من غير رقم إذن؟', 'رقم الإذن الورقي هو اللي بيربط الصرف بشيت «الأذون الورقية».\nالأحسن تكتبه دلوقتي.', [{t: 'هكتب الرقم', v: 0}, {t: 'احفظ من غير رقم', v: 1, cls: 'ghost'}]); if (!v) { $('#fVou').focus(); return; } }
   if (!rcv && cur.known && cur.avail !== undefined && qty > cur.avail + 1e-9) {
     const v = await modal('الكمية أكبر من المتاح', `المتاح تقريبًا ${fmt(cur.avail)} والكمية ${fmt(qty)}.\nتحفظ برضه؟`, [{t: 'أيوه احفظ', v: 1, cls: 'org'}, {t: 'لا، هراجع', v: 0, cls: 'ghost'}]);
     if (!v) return;
@@ -10735,7 +10752,7 @@ $('#saveBtn').onclick = async () => {
       rcv ? {rtype, po, poQty: cur.po ? null : poQty, supplier: sup, dn, rcpt: '', req: '', vou: ''} : {rcpt, req, vou});
     await putOp(op);
     if (rcv) { const l = (await getMeta('sups')) || []; if (!l.includes(sup)) { l.unshift(sup); await setMeta('sups', l.slice(0, 60)); } fillSup(); }
-    else { await setMeta('lastRcpt', rcpt); await addRcpt(rcpt); }
+    else { if (!old) await setMeta('lastIssue', {vou, rcpt, date}); await setMeta('lastRcpt', rcpt); await addRcpt(rcpt); }
     beep(true); toast(old ? '✓ اتعدلت على الموبايل' : (rcv ? '✓ الإضافة اتحفظت على الموبايل (لسه ما اتصدّرتش)' : '✓ اتحفظت على الموبايل (لسه ما اتصدّرتش)'));
     cur = null; $('#formCard').classList.add('hide'); updateCount();
   } catch (e) { err('حصلت مشكلة في الحفظ: ' + e.message); }
@@ -10743,7 +10760,7 @@ $('#saveBtn').onclick = async () => {
 };
 
 async function addRcpt(n) { const l = (await getMeta('rcpts')) || []; if (!l.includes(n)) { l.unshift(n); await setMeta('rcpts', l.slice(0, 60)); } fillRcpts(); }
-async function fillRcpts() { const l = (await getMeta('rcpts')) || []; const w = (await getMeta('workers')) || []; const all = [...new Set([...l, ...w])]; $('#rcptList').innerHTML = all.map(n => `<option value="${esc(n)}">`).join(''); }
+async function fillRcpts() { const l = (await getMeta('rcpts')) || []; const w = (await getMeta('workers')) || [], g = (await getMeta('engs')) || []; const all = [...new Set([...g.map(x => x.trim()), ...l, ...w])]; $('#rcptList').innerHTML = all.map(n => `<option value="${esc(n)}">`).join(''); }
 
 async function editOp(id) {
   const o = (await allOps()).find(x => x.id === id); if (!o) return;
@@ -10766,7 +10783,7 @@ async function renderOps() {
   const L = $('#opsList');
   if (!ops.length) { L.innerHTML = `<div class="card muted">${filt === 'new' ? 'مفيش عمليات محفوظة لسه ما اتصدّرتش.' : 'مفيش عمليات.'}</div>`; return; }
   L.innerHTML = ops.map(o => `<div class="card op ${o.status} ${opKind(o) === 'receipt' ? 'rcv' : ''}"><div class="t">${opKind(o) === 'receipt' ? '<span class="kind rcv">إضافة</span>' : '<span class="kind iss">صرف</span>'}${o.known ? esc(o.name) : '⛔ كود مش في الدليل'}</div>
-    <div class="m"><span class="code">${esc(o.code)}</span><br>الكمية: <b>${fmt(o.qty)} ${esc(o.unit)}</b> · ${opKind(o) === 'receipt' ? `${esc(o.rtype)} <b>${esc(o.dn)}</b>${o.po ? ' · PO: <b>' + esc(o.po) + '</b>' : ''} · المورد: <b>${esc(o.supplier)}</b>` : `المستلم: <b>${esc(o.rcpt)}</b>${o.req ? ' · طلب: <b>' + esc(o.req) + '</b>' : ''}${o.vou ? ' · إذن صرف: <b>' + esc(o.vou) + '</b>' : ''}`}<br>التاريخ: ${esc(o.date)} · ${o.status === 'new' ? '<span class="st new">محفوظة على الموبايل — لسه ما اتصدّرتش</span>' : '<span class="st exp">اتصدّرت ' + esc((o.exportedAt || '').slice(0, 16).replace('T', ' ')) + ' — اتأكد إنها اتلصقت في الشيت</span>'}</div>
+    <div class="m"><span class="code">${esc(o.code)}</span><br>الكمية: <b>${fmt(o.qty)} ${esc(o.unit)}</b> · ${opKind(o) === 'receipt' ? `${esc(o.rtype)} <b>${esc(o.dn)}</b>${o.po ? ' · PO: <b>' + esc(o.po) + '</b>' : ''} · المورد: <b>${esc(o.supplier)}</b>` : `المهندس / المستلم: <b>${esc(o.rcpt)}</b>${o.req ? ' · طلب: <b>' + esc(o.req) + '</b>' : ''}${o.vou ? ' · إذن ورقي: <b>' + esc(o.vou) + '</b>' : ''}`}<br>التاريخ: ${esc(o.date)} · ${o.status === 'new' ? '<span class="st new">محفوظة على الموبايل — لسه ما اتصدّرتش</span>' : '<span class="st exp">اتصدّرت ' + esc((o.exportedAt || '').slice(0, 16).replace('T', ' ')) + ' — اتأكد إنها اتلصقت في الشيت</span>'}</div>
     <div class="acts">${o.status === 'new' ? `<button class="btn ghost" data-a="edit" data-id="${o.id}">✏️ تعديل</button><button class="btn red" data-a="del" data-id="${o.id}">🗑 حذف</button>` : `<button class="btn ghost" data-a="back" data-id="${o.id}">↩ رجّعها جديدة</button><button class="btn red" data-a="del" data-id="${o.id}">🗑 حذف</button>`}</div></div>`).join('');
   L.querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
     const id = b.dataset.id, a = b.dataset.a; const o = (await allOps()).find(x => x.id === id);
@@ -10799,37 +10816,40 @@ const N = (ref, v, st) => (v === null || v === undefined || v === '' || isNaN(v)
 function sheetXml(rows, cols, frozen) {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0">${frozen ? `<pane ySplit="${frozen}" topLeftCell="A${frozen + 1}" activePane="bottomLeft" state="frozen"/>` : ''}</sheetView></sheetViews><cols>${cols}</cols><sheetData>${rows.join('')}</sheetData></worksheet>`;
 }
-function buildXlsx(all) {
+function buildXlsx(all, ctx = {}) {
   const ops = all.filter(o => opKind(o) === 'issue'), rcv = all.filter(o => opKind(o) === 'receipt');
   // styles: 1 date, 2 header, 3 text, 4 number, 5 title, 6 note, 7 header-grey(formula cols)
   const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd"/><numFmt numFmtId="165" formatCode="#,##0.###"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="14"/><color rgb="FF1F3B73"/><name val="Arial"/></font><font><sz val="10"/><color rgb="FF8A5A00"/><name val="Arial"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F3B73"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF8A93A3"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF4D6"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf/><xf numFmtId="164" applyNumberFormat="1"/><xf fontId="1" fillId="2" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="49" applyNumberFormat="1"/><xf numFmtId="165" applyNumberFormat="1"/><xf fontId="2" applyFont="1"/><xf fontId="3" fillId="4" applyFont="1" applyFill="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf fontId="1" fillId="3" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   const stamp = new Date(); const st = today() + ' ' + String(stamp.getHours()).padStart(2, '0') + ':' + String(stamp.getMinutes()).padStart(2, '0');
-  // Sheet 1: same columns/rows layout as «صرف سريع بالاسكانر»: data in C..K starting row 6
+  // Every paste block is contiguous (no gaps), so a plain "paste values" works in Excel on the phone and never touches the formula columns.
+  const numOr = (ref, v) => /^[1-9]\d{0,14}$/.test(String(v ?? '').trim()) ? N(ref, Number(v)) : (v ? S(ref, v, 3) : '');
+  const at = (row, col, last) => row ? `اقف على ${col}${row}` : `اقف على أول خانة فاضية في عمود ${col}`;
+  const n1 = ops.length + 5, nR = rcv.length + 5;
+  // Sheet 1: «الأذون الورقية» — block 1 = C:F (date, serial, engineer, code), block 2 = I (quantity)
+  const raw = Object.fromEntries((ctx.engs || []).map(x => [x.trim(), x]));
   const r1 = [];
-  r1.push(`<row r="1">${S('C1', 'عمليات صرف من تطبيق الموبايل — للصق في شيت «صرف سريع بالاسكانر»', 5)}</row>`);
-  if (!ops.length) r1.push(`<row r="4">${S('C4', 'مفيش عمليات صرف في الملف ده.', 6)}</row>`);
-  r1.push(`<row r="2" ht="48" customHeight="1">${S('C2', `اتصدّر ${st} — ${ops.length} عملية. حدد من C6 لحد آخر صف في K ← نسخ ← في الشيت الأصلي اقف على أول خانة فاضية في عمود C ← لصق خاص ← قيم + تخطي الفراغات. الأعمدة E و F و G فاضية عمدًا علشان معادلات الشيت ما تتمسحش.`, 6)}</row>`);
-  r1.push(`<row r="3">${S('C3', 'عمود K = «لا» دايمًا: التطبيق ما بيعرفش إذا كانت اتسجلت على السيستم ولا لأ. غيّرها لـ«نعم» من الشيت بعد التسجيل.', 6)}</row>`);
-  const H = ['التاريخ', 'كود الصنف (اسكان)', 'اسم الصنف — سيبها فاضية', 'الوحدة — سيبها فاضية', 'الرصيد الدفتري — سيبها فاضية', 'الكمية المصروفة', 'المستلم / الجهة', 'رقم طلب الصرف', 'اتسجل على السيستم؟'];
-  const L = 'CDEFGHIJK';
-  r1.push(`<row r="5" ht="34" customHeight="1">${H.map((h, i) => S(L[i] + '5', h, 'EFG'.includes(L[i]) ? 7 : 2)).join('')}</row>`);
+  r1.push(`<row r="1">${S('A1', 'صرف من تطبيق الموبايل — للصق في شيت «الأذون الورقية»', 5)}</row>`);
+  r1.push(`<row r="2" ht="34" customHeight="1">${S('A2', ops.length ? `① حدد من A6 لـ D${n1} ← نسخ ← في «الأذون الورقية» ${at(ctx.paperNext, 'C')} ← لصق القيم فقط` : 'مفيش عمليات صرف في الملف ده.', 6)}</row>`);
+  if (ops.length) r1.push(`<row r="3" ht="34" customHeight="1">${S('A3', `② حدد من F6 لـ F${n1} ← نسخ ← في نفس الشيت ${at(ctx.paperNext, 'I')} ← لصق القيم فقط`, 6)}</row>`);
+  if (ops.length) r1.push(`<row r="4" ht="34" customHeight="1">${S('A4', `اتصدّر ${st} — ${ops.length} بند. ${ctx.paperNext ? `رقم الصف ${ctx.paperNext} حسب آخر ملف استوردته — لو كتبت أذون بعده، ابدأ من أول صف فاضي.` : ''} الأعمدة الرمادي للمراجعة بس، ما تتنسخش.`, 6)}</row>`);
+  const H1 = [['A', 'التاريخ', 2], ['B', 'رقم الإذن الورقي', 2], ['C', 'المهندس / المشرف', 2], ['D', 'كود الصنف', 2], ['F', 'الكمية', 2], ['H', 'اسم الصنف', 7], ['I', 'الوحدة', 7], ['J', 'رقم طلب الصرف', 7], ['K', 'تنبيه', 7]];
+  r1.push(`<row r="5" ht="30" customHeight="1">${H1.map(([c, h, x]) => S(c + '5', h, x)).join('')}</row>`);
   ops.forEach((o, i) => { const r = i + 6;
-    r1.push(`<row r="${r}">${N('C' + r, serial(o.date), 1)}${S('D' + r, o.code, 3)}${N('H' + r, o.qty, 4)}${S('I' + r, o.rcpt)}${o.req ? S('J' + r, o.req, 3) : ''}${S('K' + r, 'لا')}</row>`); });
-  const c1 = '<col min="1" max="2" width="3" customWidth="1"/><col min="3" max="3" width="12" customWidth="1"/><col min="4" max="4" width="27" customWidth="1"/><col min="5" max="7" width="11" customWidth="1"/><col min="8" max="8" width="12" customWidth="1"/><col min="9" max="9" width="22" customWidth="1"/><col min="10" max="10" width="14" customWidth="1"/><col min="11" max="11" width="14" customWidth="1"/>';
-  // Sheet R: receipts — same columns/rows as «المدخلات» (header row 4, data from row 5, columns B..N)
+    r1.push(`<row r="${r}">${N('A' + r, serial(o.date), 1)}${numOr('B' + r, o.vou)}${S('C' + r, raw[String(o.rcpt || '').trim()] || o.rcpt)}${S('D' + r, o.code, 3)}${N('F' + r, o.qty, 4)}${S('H' + r, o.name)}${S('I' + r, o.unit)}${o.req ? S('J' + r, o.req, 3) : ''}${S('K' + r, [o.known ? '' : '⚠ الكود مش في الدليل', o.vou ? '' : '⚠ من غير رقم إذن'].filter(Boolean).join(' · '))}</row>`); });
+  const c1 = '<col min="1" max="1" width="13" customWidth="1"/><col min="2" max="2" width="16" customWidth="1"/><col min="3" max="3" width="22" customWidth="1"/><col min="4" max="4" width="27" customWidth="1"/><col min="5" max="5" width="3" customWidth="1"/><col min="6" max="6" width="12" customWidth="1"/><col min="7" max="7" width="3" customWidth="1"/><col min="8" max="8" width="40" customWidth="1"/><col min="9" max="9" width="9" customWidth="1"/><col min="10" max="10" width="15" customWidth="1"/><col min="11" max="11" width="24" customWidth="1"/>';
+  // Sheet R: «المدخلات» — block 1 = B (code), block 2 = F:M
   const rr = [];
-  rr.push(`<row r="1">${S('B1', 'إضافات (توريدات) من تطبيق الموبايل — للصق في شيت «المدخلات»', 5)}</row>`);
-  rr.push(`<row r="2" ht="60" customHeight="1">${S('B2', `اتصدّر ${st} — ${rcv.length} إضافة. حدد من B5 لحد آخر صف في N ← نسخ ← في «المدخلات» اقف على أول خانة فاضية في عمود B ← لصق خاص ← قيم + تخطي الفراغات. C و D و E فاضيين عمدًا علشان معادلات الشيت. قبل اللصق اتأكد إن أرقام الأذون دي مش موجودة في «المدخلات» علشان ما تتضافش مرتين.`, 6)}</row>`);
-  const HR = ['كود الصنف', 'اسم الصنف — سيبها فاضية', 'الوحدة — سيبها فاضية', 'المجموعة — سيبها فاضية', 'الكمية', 'التاريخ', 'نوع الحركة', 'رقم الإذن', 'بيان الحركة', 'الجهة / المورد', 'أمر التوريد PO', 'كمية أمر التوريد', 'Brand'];
-  const LR = 'BCDEFGHIJKLMN';
-  rr.push(`<row r="4" ht="34" customHeight="1">${HR.map((h, i) => S(LR[i] + '4', h, 'CDE'.includes(LR[i]) ? 7 : 2)).join('')}</row>`);
-  if (!rcv.length) rr.push(`<row r="5">${S('B5', 'مفيش إضافات في الملف ده.', 6)}</row>`);
-  const poCell = (ref, v) => /^[1-9]\d{0,14}$/.test(String(v || '')) ? N(ref, Number(v)) : (v ? S(ref, v, 3) : '');
-  rcv.forEach((o, i) => { const r = i + 5;
-    rr.push(`<row r="${r}">${S('B' + r, o.code, 3)}${N('F' + r, o.qty, 4)}${N('G' + r, serial(o.date), 1)}${S('H' + r, o.rtype || 'إذن استلام')}${S('I' + r, o.dn, 3)}${S('J' + r, (o.rtype || 'إذن استلام') + ' ' + o.dn)}${S('K' + r, o.supplier)}${poCell('L' + r, o.po)}${o.poQty != null ? N('M' + r, o.poQty, 4) : ''}</row>`); });
-  const cr = '<col min="1" max="1" width="3" customWidth="1"/><col min="2" max="2" width="27" customWidth="1"/><col min="3" max="5" width="11" customWidth="1"/><col min="6" max="7" width="12" customWidth="1"/><col min="8" max="8" width="13" customWidth="1"/><col min="9" max="9" width="12" customWidth="1"/><col min="10" max="11" width="24" customWidth="1"/><col min="12" max="14" width="13" customWidth="1"/>';
+  rr.push(`<row r="1">${S('A1', 'إضافات (توريدات) من تطبيق الموبايل — للصق في شيت «المدخلات»', 5)}</row>`);
+  rr.push(`<row r="2" ht="34" customHeight="1">${S('A2', rcv.length ? `① حدد من A6 لـ A${nR} ← نسخ ← في «المدخلات» ${at(ctx.movesNext, 'B')} ← لصق القيم فقط` : 'مفيش إضافات في الملف ده.', 6)}</row>`);
+  if (rcv.length) rr.push(`<row r="3" ht="34" customHeight="1">${S('A3', `② حدد من C6 لـ J${nR} ← نسخ ← في نفس الشيت ${at(ctx.movesNext, 'F')} ← لصق القيم فقط`, 6)}</row>`);
+  if (rcv.length) rr.push(`<row r="4" ht="34" customHeight="1">${S('A4', `اتصدّر ${st} — ${rcv.length} إضافة. ⚠ لو بتلصق حركات الأوركيدا في «المدخلات»، ما تلصقش الإضافات دي كمان علشان ما تتسجلش مرتين.`, 6)}</row>`);
+  const HR = [['A', 'كود الصنف', 2], ['C', 'الكمية', 2], ['D', 'التاريخ', 2], ['E', 'نوع الحركة', 2], ['F', 'رقم الإذن', 2], ['G', 'بيان الحركة', 2], ['H', 'الجهة / المورد', 2], ['I', 'أمر التوريد PO', 2], ['J', 'كمية أمر التوريد', 2], ['L', 'اسم الصنف', 7], ['M', 'الوحدة', 7]];
+  rr.push(`<row r="5" ht="30" customHeight="1">${HR.map(([c, h, x]) => S(c + '5', h, x)).join('')}</row>`);
+  rcv.forEach((o, i) => { const r = i + 6, t = o.rtype || 'إذن استلام';
+    rr.push(`<row r="${r}">${S('A' + r, o.code, 3)}${N('C' + r, o.qty, 4)}${N('D' + r, serial(o.date), 1)}${S('E' + r, t)}${S('F' + r, o.dn, 3)}${S('G' + r, t + ' ' + o.dn)}${S('H' + r, o.supplier)}${numOr('I' + r, o.po)}${o.poQty != null ? N('J' + r, o.poQty, 4) : ''}${S('L' + r, o.name)}${S('M' + r, o.unit)}</row>`); });
+  const cr = '<col min="1" max="1" width="27" customWidth="1"/><col min="2" max="2" width="3" customWidth="1"/><col min="3" max="6" width="13" customWidth="1"/><col min="7" max="8" width="24" customWidth="1"/><col min="9" max="10" width="14" customWidth="1"/><col min="11" max="11" width="3" customWidth="1"/><col min="12" max="12" width="40" customWidth="1"/><col min="13" max="13" width="9" customWidth="1"/>';
   // Sheet 2: review (both kinds)
-  const H2 = ['م', 'النوع', 'التاريخ', 'كود الصنف', 'اسم الصنف (من دليل الموبايل)', 'الوحدة', 'الرصيد الدفتري وقت الدليل', 'الكمية', 'المستلم / المورد', 'رقم طلب الصرف / رقم الإذن', 'رقم إذن الصرف', 'أمر التوريد PO', 'وقت الحفظ', 'طريقة القراءة', 'الموقع', 'ملاحظة'];
+  const H2 = ['م', 'النوع', 'التاريخ', 'كود الصنف', 'اسم الصنف (من دليل الموبايل)', 'الوحدة', 'الرصيد الدفتري وقت الدليل', 'الكمية', 'المهندس / المورد', 'رقم طلب الصرف / رقم الإذن', 'رقم الإذن الورقي', 'أمر التوريد PO', 'وقت الحفظ', 'طريقة القراءة', 'الموقع', 'ملاحظة'];
   const L2 = 'ABCDEFGHIJKLMNOP';
   const r2 = [`<row r="1" ht="34" customHeight="1">${H2.map((h, i) => S(L2[i] + '1', h, 2)).join('')}</row>`];
   all.forEach((o, i) => { const r = i + 2, k = opKind(o) === 'receipt';
@@ -10838,19 +10858,30 @@ function buildXlsx(all) {
   const files = [
     {name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
     {name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
-    {name: 'xl/workbook.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets><sheet name="صرف — للصق في صرف سريع" sheetId="1" r:id="rId1"/><sheet name="إضافة — للصق في المدخلات" sheetId="3" r:id="rId4"/><sheet name="مراجعة" sheetId="2" r:id="rId2"/></sheets></workbook>'},
+    {name: 'xl/workbook.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets><sheet name="صرف — للأذون الورقية" sheetId="1" r:id="rId1"/><sheet name="إضافة — للمدخلات" sheetId="3" r:id="rId4"/><sheet name="مراجعة" sheetId="2" r:id="rId2"/></sheets></workbook>'},
     {name: 'xl/_rels/workbook.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/></Relationships>'},
     {name: 'xl/styles.xml', data: styles},
     {name: 'xl/worksheets/sheet1.xml', data: sheetXml(r1, c1, 5)},
     {name: 'xl/worksheets/sheet2.xml', data: sheetXml(r2, c2, 1)},
-    {name: 'xl/worksheets/sheet3.xml', data: sheetXml(rr, cr, 4)},
+    {name: 'xl/worksheets/sheet3.xml', data: sheetXml(rr, cr, 5)},
   ];
   return zipStore(files);
 }
+async function exportCtx() { const l = (await getMeta('ledger')) || {}; return {paperNext: l.paperNext || 0, movesNext: l.movesNext || 0, engs: (await getMeta('engs')) || []}; }
+$('#freshBtn').onclick = async () => {
+  const ops = await allOps(); if (!ops.length) { toast('الموبايل نضيف — مفيش عمليات قديمة'); return; }
+  const n = ops.filter(o => o.status === 'new').length;
+  const v = await modal('تبدأ على نظيف؟', `فيه ${ops.length} عملية على الموبايل${n ? `، منهم ${n} لسه ما اتصدّرتش` : ''}.\nهينزل ملف احتياطي بيهم كلهم، وبعدين يتمسحوا من الموبايل ده.`, [{t: 'نزّل النسخة الاحتياطي', v: 1, cls: 'org'}, {t: 'لا', v: 0, cls: 'ghost'}]);
+  if (!v) return;
+  const blob = buildXlsx(ops, await exportCtx()); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `احتياطي_عمليات_الموبايل_${today()}.xlsx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  const w = await modal('الملف الاحتياطي نزل؟', `اتأكد إنه في التنزيلات. المسح مالوش رجوع من جوه التطبيق.\nتمسح ${ops.length} عملية؟`, [{t: 'أيوه امسح', v: 1, cls: 'red'}, {t: 'لا', v: 0, cls: 'ghost'}]);
+  if (!w) return;
+  for (const o of ops) await delOp(o.id); toast('✓ الموبايل نضيف — ابدأ صرف'); renderExp(); updateCount();
+};
 async function doExport(which) {
   const ops = (await allOps()).filter(o => which === 'all' || o.status === 'new').sort((a, b) => a.ts.localeCompare(b.ts));
   if (!ops.length) { toast('مفيش عمليات للتصدير'); return; }
-  const blob = buildXlsx(ops);
+  const blob = buildXlsx(ops, await exportCtx());
   const d = new Date(); const fn = `حركات_الموبايل_${today()}_${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}.xlsx`;
   const file = new File([blob], fn, {type: blob.type});
   let how = 'download';
@@ -10894,16 +10925,17 @@ $('#catInput').onchange = async e => {
   paint(); const tick = setInterval(paint, 1000);
   const step = async t => { stepTxt = t; paint(); await new Promise(r => setTimeout(r, 0)); };
   try {
-    const {rows, workers, pos, moves, types, site, qsp, paper, physCol, hdrRow} = await readStockSheet(f, step);
+    const {rows, workers, pos, moves, types, site, qsp, paper, paperKeys, engs, paperNext, orphan, movesNext, physCol, hdrRow} = await readStockSheet(f, step);
     clearInterval(tick);
     if (rows.length < 10) throw new Error('لقيت ' + rows.length + ' صنف بس — اتأكد إنه ملف المخزن.');
     const d = new Date(f.lastModified || Date.now()); const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     await setMeta('catalog', {rows, date: ds, src: f.name, physCol, hdrRow, at: new Date().toISOString()});
     if (workers.length) await setMeta('workers', workers);
+    if (engs.length) await setMeta('engs', engs);
     await setMeta('pos', pos); POS = pos;
-    await setMeta('ledger', {moves: moves || [], types, site, qsp, paper, ok: !!moves, date: ds, src: f.name}); LEDGER = null;
+    await setMeta('ledger', {moves: moves || [], types, site, qsp, paper, paperKeys, paperNext, movesNext, ok: !!moves, date: ds, src: f.name}); LEDGER = null;
     loadCat(rows, ds, f.name); fillRcpts(); fillSup();
-    const okHtml = `<div class="alert ok"><b>✓ اتحدّث الدليل</b>${rows.length} صنف${workers.length ? ' و' + workers.length + ' اسم عامل' : ''}${moves ? ' و' + moves.length.toLocaleString('en-US') + ' حركة' : ''} من «${esc(f.name)}» — محفوظين على الموبايل ده بس.${moves ? '' : '<br>⚠ ما لقيتش شيت «المدخلات»، فكارت الصنف مش هيبقى فيه حركات.'}</div>`;
+    const okHtml = `<div class="alert ok"><b>✓ اتحدّث الدليل</b>${rows.length} صنف${workers.length ? ' و' + workers.length + ' اسم عامل' : ''}${moves ? ' و' + moves.length.toLocaleString('en-US') + ' حركة' : ''} من «${esc(f.name)}» — محفوظين على الموبايل ده بس.${moves ? '' : '<br>⚠ ما لقيتش شيت «المدخلات»، فكارت الصنف مش هيبقى فيه حركات.'}${paper.length ? `<br>${paper.length} بند صرف ورقي معلق اتخصموا من الرصيد الفعلي.` : ''}</div>${orphan.length ? `<div class="alert warn"><b>⚠ أذون ورقية بكود مش موجود في «الرصيد والجرد»</b>${orphan.map(esc).join('<br>')}<br>ضيف الكود في الشيت علشان يتخصم.</div>` : ''}`;
     msg.innerHTML = okHtml; $('#catMsg').innerHTML = okHtml; if (!$('#pScan').classList.contains('hide')) toast('✓ الدليل جاهز — تقدر تعمل اسكان');
   } catch (x) { clearInterval(tick); msg.innerHTML = `<div class="alert bad"><b>مقدرتش أقرا الملف</b>${esc(x.message)}</div>`; }
 };
@@ -11016,10 +11048,14 @@ async function readStockSheet(f, step = async () => {}) {
       if (!code || !(q > 0) || String(o[C['اتسجل على السيستم؟']] ?? '').trim() === 'نعم') continue;
       qsp.push([String(code).trim(), typeof o[C['التاريخ']] === 'number' ? o[C['التاريخ']] : null, q, String(o[C['المستلم / الجهة']] ?? ''), String(o[C['رقم طلب الصرف']] ?? ''), rn]); } } } } catch (e) {}
   // paper issue permits not yet posted on the company system («الأذون الورقية» — «معلق؟» = 1)
-  let paper = [];
+  let paper = [], paperKeys = [], engs = [], paperNext = 0, orphan = [];
   try { const pp = sheetPath('الأذون الورقية'); if (pp && z[pp]) { await step('بقرا «الأذون الورقية»'); const rws = fastRows(await z[pp]()); const h = findHdr(rws, ['كود الصنف', 'معلق؟']);
-    if (h) { const C = h.col; const qk = Object.keys(C).find(t => t.startsWith('الكمية')); const sk = Object.keys(C).find(t => t.startsWith('رقم الإذن الورقي'));
-      for (const [rn, o] of rws) { if (rn <= h.rn) continue; const code = o[C['كود الصنف']]; const q = Number(o[C[qk]]);
+    if (h) { const C = h.col; paperNext = h.rn + 1; const ec = C['المهندس / المشرف'], el = Object.keys(C).find(t => t.startsWith('قائمة المهندسين')), known = new Set(rows.map(r => r[0])); const qk = Object.keys(C).find(t => t.startsWith('الكمية')); const sk = Object.keys(C).find(t => t.startsWith('رقم الإذن الورقي'));
+      for (const [rn, o] of rws) { if (rn <= h.rn) continue; const code = o[C['كود الصنف']]; const q = Number(o[C[qk]]); const ser = String(sk ? o[C[sk]] ?? '' : '').trim();
+        for (const e of [el && o[C[el]], ec && o[ec]]) if (typeof e === 'string' && e.trim() && !engs.some(x => x.trim() === e.trim())) engs.push(e);
+        if (code || ser || q > 0) paperNext = rn + 1;
+        if (code && ser) paperKeys.push(String(code).trim() + '|' + ser);
+        if (code && Number(o[C['معلق؟']]) === 1 && !known.has(String(code).trim())) orphan.push('إذن ' + (ser || '—') + ' (صف ' + rn + '): ' + String(o[C['اسم الصنف']] ?? code));
         if (!code || !(q > 0) || Number(o[C['معلق؟']]) !== 1) continue;
         paper.push([String(code).trim(), typeof o[C['التاريخ']] === 'number' ? o[C['التاريخ']] : null, q, String(o[C['المهندس / المشرف']] ?? '').trim(), String(sk ? o[C[sk]] ?? '' : '').trim(), rn]); } } } } catch (e) {}
   // purchase orders («أوامر التوريد»): PO, code, supplier, PO qty, received, remaining — optional
@@ -11031,7 +11067,7 @@ async function readStockSheet(f, step = async () => {}) {
       const po = m[c2.po], code = m[c2.code]; if (po === null || po === undefined || po === '' || !code) continue;
       pos.push({po: String(po), code: String(code), sup: String(m[c2.sup] ?? ''), qty: num(m[c2.qty]) || 0, rec: num(m[c2.rec]) || 0, rem: num(m[c2.rem]) ?? 0}); } } } catch (e) {}
   await step('بحفظ على الموبايل');
-  return {rows, workers: [...new Set(workers)], pos, moves, types, site, qsp, paper, physCol: cols.phys || '', hdrRow: hr};
+  return {rows, workers: [...new Set(workers)], pos, moves, types, site, qsp, paper, paperKeys, engs, paperNext, orphan, movesNext: moves && moves.length ? Math.max(...moves.map(m => m[8])) + 1 : 0, physCol: cols.phys || '', hdrRow: hr};
 }
 
 // ---------------- stock movement card (read-only) ----------------
@@ -11113,11 +11149,11 @@ async function cardData(code, f) {
   for (const q of (L.paper || []).filter(q => q[0] === code)) pend.push({src: 'إذن ورقي معلق — لسه متعملش على السيستم', d: q[1], doc: q[4], party: q[3], inq: 0, outq: q[2]});
   const ops = (await allOps()).filter(o => o.code === code);
   for (const o of ops) {
-    if (opKind(o) === 'receipt') { const inFile = moves.some(m => m[4] === String(o.dn) && m[3] === (o.rtype || 'إذن استلام')); if (inFile) continue;
+    if (opInFile(o, L)) continue;
+    if (opKind(o) === 'receipt') {
       pend.push({src: o.status === 'new' ? 'إضافة على الموبايل — لسه ما اتصدّرتش' : 'إضافة اتصدّرت — مش ظاهرة في الملف اللي اتستورد', d: dateSerial(o.date), doc: o.dn, party: o.supplier, inq: Number(o.qty), outq: 0}); }
-    else { const inSheet = (L.qsp || []).some(q => q[0] === code && Math.abs(q[2] - o.qty) < 1e-9 && String(q[4]) === String(o.req || '') && (q[1] === null || Math.floor(q[1]) === dateSerial(o.date)));
-      if (inSheet) continue;
-      pend.push({src: o.status === 'new' ? 'صرف على الموبايل — لسه ما اتصدّرش' : 'صرف اتصدّر — مش ظاهر في الملف اللي اتستورد', d: dateSerial(o.date), doc: o.req, party: o.rcpt, inq: 0, outq: Number(o.qty)}); } }
+    else {
+      pend.push({src: o.status === 'new' ? 'صرف على الموبايل — لسه ما اتصدّرش' : 'صرف اتصدّر — مش ظاهر في الملف اللي اتستورد', d: dateSerial(o.date), doc: o.vou || o.req, party: o.rcpt, inq: 0, outq: Number(o.qty)}); } }
   const pendNet = pend.reduce((a, p) => a + p.inq - p.outq, 0);
   return {r, L, rows, inPeriod, shown, opening, closing, pin, pout, current: rows.length ? rows[rows.length - 1].bal : 0, pend, pendNet, unknownTypes: [...unknownTypes], noDate,
     totIn: rows.reduce((a, x) => a + x.inq, 0), totOut: rows.reduce((a, x) => a + x.outq, 0), group: (moves.find(m => m[9]) || [])[9] || ''}; }
@@ -11174,7 +11210,7 @@ async function printCard() {
     ${D.shown.map((x, i) => `<tr><td class="n">${i + 1}</td><td class="n">${fmtDT(x.d)}</td><td class="n">${esc(x.doc || '—')}</td><td>${esc(x.kname)} — ${esc(x.type)}</td><td>${esc(x.desc || '—')}${x.po ? ' · PO ' + esc(x.po) : ''}</td><td>—</td><td>${esc(x.party || '—')}</td><td class="n">${x.inq ? fmt(x.inq) : ''}</td><td class="n">${x.outq ? fmt(x.outq) : ''}</td><td class="n">${fmt(x.bal)}</td><td>—</td></tr>`).join('') || '<tr><td colspan="11">مفيش حركات</td></tr>'}
     </tbody></table>
     <div class="tot"><span>رصيد أول المدة: ${fmt(D.opening)}</span><span>إجمالي وارد الفترة: ${fmt(D.pin)}</span><span>إجمالي منصرف الفترة: ${fmt(D.pout)}</span><span>الرصيد الختامي: ${fmt(D.closing)}</span>${filt ? `<span>(المعروض بالفلتر: وارد ${fmt(sIn)} · منصرف ${fmt(sOut)})</span>` : ''}</div>
-    ${D.pend.length ? `<div class="note">⚠ فيه ${D.pend.length} حركة على الموبايل أو في «صرف سريع» لسه مش في ملف المخزن ومش داخلة في الكارت (صافي ${fmt(D.pendNet)}).</div>` : ''}
+    ${D.pend.length ? `<div class="note">⚠ فيه ${D.pend.length} حركة على الموبايل أو على إذن ورقي لسه مش على السيستم ومش داخلة في الكارت (صافي ${fmt(D.pendNet)}).</div>` : ''}
     <div class="note">المصدر: شيت «المدخلات» في ملف المخزن. «الموقع / المشروع» و«المستخدم» مش متسجلين في الملف.</div>
     <div class="sig"><div><b>أمين المخزن</b><br><br>الاسم: ....................<br>التوقيع: ....................</div><div><b>المراجع</b><br><br>الاسم: ....................<br>التوقيع: ....................</div><div><b>مدير المخازن</b><br><br>الاسم: ....................<br>التوقيع: ....................</div></div>`;
   setTimeout(() => window.print(), 60);
@@ -11328,7 +11364,7 @@ function expectedAt(code, ser, L, ops, S) {
 
 // ---------- item states ----------
 async function invState(S) {
-  const L = await ledger(), lines = await cntBySid(S.id), ops = (await allOps()).filter(o => o.status === 'new');
+  const L = await ledger(), lines = await cntBySid(S.id), ops = (await allOps()).filter(o => opOpen(o, L));
   const codes = new Set(Object.keys(S.snap.rows)); for (const k of Object.keys(S.items)) if (S.items[k].added) codes.add(k);
   for (const l of lines) if (!l.void) codes.add(l.code);
   const nowSer = serOf(new Date()), out = [];
@@ -11724,7 +11760,7 @@ async function exportPaste(S) {
 }
 
 // ---------- reports ----------
-const REPORTS = [['all', 'محضر الجرد الشامل'], ['short', 'تقرير العجز'], ['over', 'تقرير الزيادة'], ['match', 'الأصناف المطابقة'], ['none', 'الأصناف غير المجردة'], ['recount', 'الأصناف اللي اتعاد جردها'], ['settle', 'التسوية المعتمدة']];
+const REPORTS = [['all', 'محضر الجرد'], ['short', 'تقرير العجز'], ['over', 'تقرير الزيادة'], ['match', 'الأصناف المطابقة'], ['none', 'الأصناف غير المجردة'], ['recount', 'الأصناف اللي اتعاد جردها'], ['settle', 'التسوية المعتمدة']];
 function tabReports(S, B) {
   B.innerHTML = `<div class="card"><label for="rpK">التقرير</label><select id="rpK">${REPORTS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
     <div class="row" style="margin-top:10px"><button class="btn" id="rpP">🖨️ طباعة A4 / PDF</button><button class="btn ghost" id="rpX">📊 Excel</button></div>
@@ -11734,7 +11770,7 @@ function tabReports(S, B) {
 }
 const pickRows = (st, k) => k === 'all' ? st : k === 'recount' ? st.filter(x => x.recounted) : st.filter(x => x.status === k);
 async function printInv(S, kind) {
-  const st = await frozenOrLive(S), k = kpis(st), rows = pickRows(st, kind); const co = (await getMeta('company')) || ''; const title = (REPORTS.find(r => r[0] === kind) || [0, 'محضر جرد'])[1];
+  const st = await frozenOrLive(S), k = kpis(st), rows = pickRows(st, kind); const co = (await getMeta('company')) || ''; const title = kind === 'all' ? 'محضر جرد ' + (S.scope && S.scope.all ? 'شامل' : 'جزئي') : (REPORTS.find(r => r[0] === kind) || [0, 'محضر جرد'])[1];
   const now = new Date().toISOString(); const draft = S.status !== 'approved';
   $('#printArea').innerHTML = `<div class="hdr"><div><div style="font-weight:bold;font-size:13px">${esc(co || '—')}</div><div>${esc(S.store)}</div><h1>${esc(title)}${draft ? ' — مسودة (غير معتمد)' : ''}</h1></div>
     <div style="text-align:left">رقم المحضر: <span class="n">${esc(S.no)}</span><br>تاريخ ووقت الجرد: <span class="n">${hm(S.createdAt)}</span><br>تاريخ الاستخراج: <span class="n">${hm(now)}</span></div></div>
